@@ -1,0 +1,16 @@
+# Local course materials
+/references/
+
+# Build, distribution and runtime files
+/build/
+/cmake-build-*/
+/dist/
+/saves/
+*.log
+
+# Local tools and editor settings
+/.venv/
+.cache/
+.idea/
+.vscode/
+.DS_Store
