@@ -1,6 +1,8 @@
+#include "cli.h"
+
 #include <iostream>
 
 int main() {
-    std::cout << "EinsteinChess CLI\n";
-    return 0;
+    std::mt19937 rng(std::random_device{}());
+    einstein::runCli(std::cin, std::cout, rng);
 }
