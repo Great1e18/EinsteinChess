@@ -5,3 +5,7 @@
 - 000_greedy_random 保留初期双策略 CSV。
 - 001_initial 保留版本 646ab97 的原始文件、脚本及汇总。旧脚本依赖当时的相对路径，仅作归档。15 组各 500 对，固定参数，无每步时限。
 - 构建按平台和类型隔离，推荐 build/macos-debug、build/macos-release、build/linux-debug、build/linux-release。
+
+构建 Release 后，在项目根目录运行 `python3 tools/run_experiment.py experiments/configs/001_initial.json`。可用 `--arena PATH` 指定其他平台的可执行文件。请先重新构建，元数据记录工作区版本与二进制摘要，两者不会自动同步。
+
+每次创建带 UTC 时间戳的独立目录。对新格式目录运行 `python3 tools/analyze_results.py 目录` 可重新生成 summary.csv 和 matrix.csv。比例为 0 到 1，置信区间基于配对结果。原始 CSV 按配置顺序编号。
