@@ -3,13 +3,18 @@
 #include "core/random.h"
 #include "core/rules.h"
 
+#include <algorithm>
 #include <stdexcept>
+#include <vector>
 
 namespace einstein {
 namespace {
 
-Color rollout(Board board, Color turn, std::mt19937 &rng) {
+std::optional<Color> rollout(Board board, Color turn, std::mt19937 &rng,
+                             const SearchLimits &limits) {
     while (true) {
+        if (limits.expired())
+            return std::nullopt;
         const int dice = rollDice(rng);
         const auto moves = legalMoves(board, turn, dice);
         std::uniform_int_distribution<std::size_t> index(0, moves.size() - 1);
@@ -22,7 +27,8 @@ Color rollout(Board board, Color turn, std::mt19937 &rng) {
 
 } // namespace
 
-std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std::mt19937 &rng) {
+std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std::mt19937 &rng,
+                                     const SearchLimits &limits) {
     if (samplesPerMove < 1)
         throw std::invalid_argument("Samples per move must be positive");
     if (!state.dice)
@@ -34,6 +40,28 @@ std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std
         return moves.front();
 
     const Color opponent = state.turn == Color::Red ? Color::Blue : Color::Red;
+    if (limits.deadline) {
+        std::vector<Board> children;
+        for (auto move : moves) {
+            children.push_back(applyMove(state.board, state.turn, *state.dice, move).value());
+            if (winner(children.back()))
+                return move;
+        }
+        std::vector<int> wins(moves.size());
+        Move best = moves.front();
+        // Only publish a result after every candidate has had an equal number of trials.
+        for (int round = 0; round < samplesPerMove; ++round) {
+            for (std::size_t i = 0; i < moves.size(); ++i) {
+                auto result = rollout(children[i], opponent, rng, limits);
+                if (!result || limits.expired())
+                    return best;
+                wins[i] += *result == state.turn;
+            }
+            best = moves[std::max_element(wins.begin(), wins.end()) - wins.begin()];
+        }
+        return best;
+    }
+    // Preserve the random stream of fixed-sample experiments.
     int bestWins = -1;
     Move best = moves.front();
     for (auto move : moves) {
@@ -42,7 +70,7 @@ std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std
             return move;
         int wins = 0;
         for (int i = 0; i < samplesPerMove; ++i) {
-            wins += rollout(next, opponent, rng) == state.turn;
+            wins += rollout(next, opponent, rng, limits) == state.turn;
         }
         if (wins > bestWins) {
             bestWins = wins;

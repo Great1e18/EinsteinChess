@@ -2,6 +2,7 @@
 #include "ai/factory.h"
 #include "ai/search/expectiminimax.h"
 #include "ai/search/greedy.h"
+#include "ai/search/monte_carlo.h"
 #include "core/rules.h"
 
 #include <stdexcept>
@@ -38,6 +39,10 @@ int main() {
     const State state{board, red, 1};
     const SearchLimits expired{SearchLimits::Clock::time_point::min()};
     const SearchLimits ample{SearchLimits::Clock::time_point::max()};
+    std::mt19937 rng(42);
+    check(monteCarloSearch(state, 60, rng, expired)->to == legalMoves(board, red, 1).front().to,
+          "MC fallback");
+    check(monteCarloSearch(state, 2, rng, ample).has_value(), "MC rounds");
     MaterialDistanceEvaluator eval;
     check(expectiminimaxSearch(state, eval, 3, expired)->to == legalMoves(board, red, 1).front().to,
           "fallback");
