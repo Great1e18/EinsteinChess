@@ -62,3 +62,5 @@ A 的 95% 区间用每对的胜场比例（0、0.5 或 1）做正态近似。少
 计划让图形界面和 Botzone 复用现有棋规与策略。后续探索单文件打包和价值网络。
 
 课程原始资料仅保存在本地 `references/`，不随仓库分发。
+
+策略短名继续可用。CLI 和 Arena 也接受 `greedy:material`、`emm:material:depth=3`、`mc:samples=60`。目前 material 是唯一已实现的估值器。

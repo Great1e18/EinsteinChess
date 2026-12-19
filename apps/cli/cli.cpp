@@ -132,7 +132,7 @@ struct Session {
     std::unique_ptr<Strategy> blue;
 };
 
-Session newSession(const StrategySpec *opponent, bool humanRed, std::mt19937 &rng) {
+Session newSession(const std::optional<StrategySpec> &opponent, bool humanRed, std::mt19937 &rng) {
     const auto red = randomLayout(rng);
     const auto blue = randomLayout(rng);
     Session session{Game(initialBoard(red, blue).value(), std::mt19937(rng())), nullptr, nullptr};
@@ -221,15 +221,17 @@ void runCli(std::istream &input, std::ostream &output, std::mt19937 &rng) {
                 line = "random " + line;
             if (line == "gr" || line == "gb")
                 line = "greedy " + line.substr(1);
-            const StrategySpec *opponent = nullptr;
+            std::optional<StrategySpec> opponent;
             std::string color;
             if (line != "n") {
                 std::istringstream command(line);
                 std::string name, extra;
                 command >> name >> color;
-                for (const auto &spec : strategies()) {
-                    if (spec.name == name)
-                        opponent = &spec;
+                try {
+                    opponent = strategyNamed(name);
+                } catch (const std::invalid_argument &error) {
+                    output << error.what() << '\n';
+                    continue;
                 }
                 if (!opponent || (color != "r" && color != "b") || command >> extra) {
                     output << "请输入菜单命令或策略名及己方颜色，例如 emm2 r。\n";

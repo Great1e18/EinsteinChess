@@ -44,6 +44,18 @@ int main() {
         check(one && greedy && one->to == greedy->to, "depth one differs from greedy");
     }
 
+    for (const auto *name : {"greedy:material", "emm:material:depth=1", "mc:samples=3"}) {
+        check(strategyNamed(name).create(42)->chooseMove(state).has_value(), "configured strategy");
+    }
+    for (const auto *name : {"greedy:bad", "mc:samples=0", "mc:depth=1", "emm:material:depth=2x",
+                             "emm:material", "mc"}) {
+        try {
+            (void)strategyNamed(name);
+        } catch (const std::invalid_argument &) {
+            continue;
+        }
+        throw std::runtime_error("invalid strategy accepted");
+    }
     Board race;
     check(race.place({3, 3}, {red, 1}) && race.place({1, 1}, {blue, 1}), "race setup");
     for (const auto &spec : strategies()) {

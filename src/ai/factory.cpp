@@ -1,33 +1,77 @@
 #include "ai/factory.h"
-
+#include "ai/evaluation/material_distance.h"
 #include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
 #include "ai/strategies/monte_carlo_strategy.h"
 #include "ai/strategies/random_strategy.h"
 #include "ai/strategies/rule_strategy.h"
 
+#include <charconv>
 #include <stdexcept>
 
 namespace einstein {
-
-const std::vector<StrategySpec> &strategies() {
-    static const std::vector<StrategySpec> registry{
-        {"random", [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }},
-        {"greedy", [](std::uint32_t) { return std::make_unique<GreedyStrategy>(); }},
-        {"rule", [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }},
-        {"emm2", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(2); }},
-        {"emm3", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(3); }},
-        {"mc60", [](std::uint32_t seed) { return std::make_unique<MonteCarloStrategy>(60, seed); }},
-    };
-    return registry;
+namespace {
+int positive(const std::string &option, const std::string &prefix) {
+    if (option.rfind(prefix, 0) != 0)
+        throw std::invalid_argument("Expected " + prefix + "N");
+    int n;
+    const auto end = option.data() + option.size();
+    const auto parsed = std::from_chars(option.data() + prefix.size(), end, n);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || n <= 0)
+        throw std::invalid_argument("Invalid " + option);
+    return n;
 }
 
-const StrategySpec &strategyNamed(const std::string &name) {
-    for (const auto &spec : strategies()) {
-        if (spec.name == name)
-            return spec;
+using EvaluationFactory = std::unique_ptr<Evaluator> (*)();
+EvaluationFactory evaluatorNamed(const std::string &name) {
+    if (name == "material")
+        return []() -> std::unique_ptr<Evaluator> {
+            return std::make_unique<MaterialDistanceEvaluator>();
+        };
+    throw std::invalid_argument("Unknown evaluator: " + name);
+}
+} // namespace
+
+StrategySpec strategyNamed(const std::string &name) {
+    std::string text = name;
+    if (name == "greedy")
+        text = "greedy:material";
+    if (name == "emm2" || name == "emm3")
+        text = "emm:material:depth=" + name.substr(3);
+    if (name == "mc60")
+        text = "mc:samples=60";
+
+    if (text == "random")
+        return {name, [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }};
+    if (text == "rule")
+        return {name, [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }};
+    if (text.rfind("mc:", 0) == 0) {
+        const int samples = positive(text.substr(3), "samples=");
+        return {name, [samples](std::uint32_t seed) {
+                    return std::make_unique<MonteCarloStrategy>(samples, seed);
+                }};
+    }
+    if (text.rfind("greedy:", 0) == 0) {
+        const auto make = evaluatorNamed(text.substr(7));
+        return {name, [make](std::uint32_t) { return std::make_unique<GreedyStrategy>(make()); }};
+    }
+    if (text.rfind("emm:", 0) == 0) {
+        const auto split = text.find(':', 4);
+        if (split == std::string::npos)
+            throw std::invalid_argument("Missing depth");
+        const auto make = evaluatorNamed(text.substr(4, split - 4));
+        const int depth = positive(text.substr(split + 1), "depth=");
+        return {name, [make, depth](std::uint32_t) {
+                    return std::make_unique<ExpectiminimaxStrategy>(depth, make());
+                }};
     }
     throw std::invalid_argument("Unknown strategy: " + name);
 }
 
+const std::vector<StrategySpec> &strategies() {
+    static const std::vector<StrategySpec> presets{strategyNamed("random"), strategyNamed("greedy"),
+                                                   strategyNamed("rule"),   strategyNamed("emm2"),
+                                                   strategyNamed("emm3"),   strategyNamed("mc60")};
+    return presets;
+}
 } // namespace einstein
