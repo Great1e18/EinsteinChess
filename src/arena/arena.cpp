@@ -13,13 +13,25 @@ void Statistics::record(GameResult aRed, GameResult aBlue) {
     const bool second = aBlue.winner == Color::Blue;
     winsAsRed += first;
     winsAsBlue += second;
+    aTime.add(aRed.red);
+    aTime.add(aBlue.blue);
+    bTime.add(aRed.blue);
+    bTime.add(aBlue.red);
+    if (!pairs())
+        minPlies = aRed.plies;
     ++pairScores[first + second];
-    for (auto game : {aRed, aBlue}) {
+    auto recordGame = [&](const GameResult &game, bool aWon) {
         totalPlies += game.plies;
-        if (!minPlies || game.plies < minPlies)
+        if (game.plies < minPlies)
             minPlies = game.plies;
         maxPlies = std::max(maxPlies, game.plies);
         switch (game.reason) {
+        case WinReason::Timeout:
+            if (!aWon)
+                ++aTimeouts;
+            else
+                ++bTimeouts;
+            break;
         case WinReason::Corner:
             ++corner;
             break;
@@ -30,7 +42,9 @@ void Statistics::record(GameResult aRed, GameResult aBlue) {
             ++both;
             break;
         }
-    }
+    };
+    recordGame(aRed, first);
+    recordGame(aBlue, second);
 }
 
 std::uint64_t Statistics::pairs() const { return pairScores[0] + pairScores[1] + pairScores[2]; }
@@ -77,7 +91,8 @@ Statistics runMatchup(const StrategySpec &a, const StrategySpec &b, Config confi
                 if (!first || !second)
                     throw std::logic_error("Null strategy");
                 Game game(board, std::mt19937(diceSeed));
-                return swap ? playGame(game, *second, *first) : playGame(game, *first, *second);
+                return swap ? playGame(game, *second, *first, config.time)
+                            : playGame(game, *first, *second, config.time);
             } catch (const std::exception &error) {
                 throw std::runtime_error(
                     a.name + " vs " + b.name + ", seed " + std::to_string(config.seed) + ", pair " +

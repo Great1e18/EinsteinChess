@@ -13,6 +13,7 @@ namespace einstein::arena {
 struct Config {
     std::uint32_t pairs = 1000;
     std::uint32_t seed = 42;
+    TimeControl time{};
 };
 
 struct PairResult {
@@ -27,6 +28,8 @@ struct Statistics {
     std::uint64_t winsAsRed = 0, winsAsBlue = 0;
     std::uint64_t corner = 0, elimination = 0, both = 0;
     std::uint64_t totalPlies = 0;
+    Timing aTime{}, bTime{};
+    std::uint64_t aTimeouts = 0, bTimeouts = 0;
     int minPlies = 0, maxPlies = 0;
 
     void record(GameResult aRed, GameResult aBlue);

@@ -49,13 +49,23 @@ Windows 使用 Visual Studio 生成器时，执行 `cmake -S . -B build/windows`
 ./build/macos-debug/einstein-arena --a greedy --b random --pairs 1000 --seed 42 --csv greedy-random.csv
 ```
 
-默认 1000 对、种子 42。每对两盘，双方交换颜色，共用起始棋盘和骰子序列。每盘重新创建策略，策略种子跟随 A/B。相同主种子与配对编号在同一构建环境下可复现，跨标准库时洗牌和掷骰结果可能不同。
+默认 1000 对、种子 42。每对两盘，双方交换颜色，共用起始棋盘和骰子序列。每盘重新创建策略，策略种子跟随 A/B。固定工作量模式下，相同主种子与配对编号在同一构建环境下可复现，跨标准库时洗牌和掷骰结果可能不同。
 
 可省略 `--csv`。指定时每盘写一行，文件不能已存在。`pair_id` 从 0 开始，`winner_slot` 标明 A 或 B，`plies` 是双方行动总数。`reason` 将到角、吃光和同时达成分别记为 corner、elimination、both。两方布局按各自起始区域顺序编码为六位数字。
 
 A 的 95% 区间用每对的胜场比例（0、0.5 或 1）做正态近似。少于 30 对或样本方差为零时不报告。耗时包括可选的 CSV 写入。新增策略时在 `src/ai/factory.cpp` 注册唯一短名和构造函数即可，策略名使用字母、数字、连字符或下划线。
 
 实验配置、结果归档和复现说明见 [experiments](experiments/README.md)。
+
+### 每步限时
+
+```sh
+./build/macos-release/einstein-arena --a emm:material --b mc --pairs 50 --time-ms 5 --reserve-ms 1
+```
+
+双方每次调用 chooseMove 的上限相同。预留默认 5%，可指定小于时限的非负整数毫秒。EMM 只采用完整深度，MC 只采用完整轮次，来不及完成时保留合法走法。指定 depth 或 samples 时同时受该上限约束。省略时限时这两类搜索必须指定工作量或使用短名。
+
+Arena 在策略返回时检查实际墙钟时间，超过上限判负（timeout），无法抢占卡死的策略。CSV 追加时限（毫秒，0 表示不限）、预留（微秒）、双方调用次数、总耗时和最大耗时（纳秒），包含超时调用。plies 只计成功走子。限时结果受系统负载影响，固定种子也不能保证逐盘相同。
 
 ## 开发方向
 

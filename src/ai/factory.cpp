@@ -7,6 +7,7 @@
 #include "ai/strategies/rule_strategy.h"
 
 #include <charconv>
+#include <limits>
 #include <stdexcept>
 
 namespace einstein {
@@ -32,7 +33,7 @@ EvaluationFactory evaluatorNamed(const std::string &name) {
 }
 } // namespace
 
-StrategySpec strategyNamed(const std::string &name) {
+StrategySpec strategyNamed(const std::string &name, bool timed) {
     std::string text = name;
     if (name == "greedy")
         text = "greedy:material";
@@ -41,6 +42,10 @@ StrategySpec strategyNamed(const std::string &name) {
     if (name == "mc60")
         text = "mc:samples=60";
 
+    if (timed && text == "mc")
+        text = "mc:samples=" + std::to_string(std::numeric_limits<int>::max());
+    if (timed && text.rfind("emm:", 0) == 0 && text.find(':', 4) == std::string::npos)
+        text += ":depth=" + std::to_string(std::numeric_limits<int>::max());
     if (text == "random")
         return {name, [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }};
     if (text == "rule")

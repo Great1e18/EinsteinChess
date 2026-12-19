@@ -15,8 +15,8 @@ using namespace einstein;
 using namespace einstein::arena;
 
 void usage() {
-    std::cout
-        << "einstein-arena --a NAME --b NAME [--pairs 1000] [--seed 42] [--csv FILE]\nStrategies:";
+    std::cout << "einstein-arena --a NAME --b NAME [--pairs 1000] [--seed 42] [--csv FILE] "
+                 "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
     for (const auto &strategy : strategies())
         std::cout << ' ' << strategy.name;
     std::cout << '\n';
@@ -37,6 +37,8 @@ const char *reason(WinReason value) {
         return "corner";
     case WinReason::Elimination:
         return "elimination";
+    case WinReason::Timeout:
+        return "timeout";
     case WinReason::Both:
         return "both";
     }
@@ -51,7 +53,7 @@ std::string encode(const Layout &layout) {
 }
 
 void writePair(std::ostream &out, const PairResult &pair, std::uint32_t seed, const std::string &a,
-               const std::string &b) {
+               const std::string &b, TimeControl time) {
     auto row = [&](GameResult game, bool swapped) {
         const bool redWon = game.winner == Color::Red;
         out << seed << ',' << pair.id << ',' << a << ',' << b << ',' << (swapped ? "blue" : "red")
@@ -59,6 +61,9 @@ void writePair(std::ostream &out, const PairResult &pair, std::uint32_t seed, co
             << (redWon ? "red" : "blue") << ',' << (redWon != swapped ? "A" : "B") << ','
             << game.plies << ',' << reason(game.reason) << ',' << encode(pair.red) << ','
             << encode(pair.blue) << ',' << pair.diceSeed << ',' << pair.seedA << ',' << pair.seedB
+            << ',' << time.limit.count() << ',' << time.reserve.count() << ',' << game.red.calls
+            << ',' << game.red.total.count() << ',' << game.red.longest.count() << ','
+            << game.blue.calls << ',' << game.blue.total.count() << ',' << game.blue.longest.count()
             << '\n';
     };
     row(pair.aRed, false);
@@ -66,6 +71,12 @@ void writePair(std::ostream &out, const PairResult &pair, std::uint32_t seed, co
 }
 
 void report(const Statistics &s, double seconds) {
+    auto timing = [](char label, Timing t, std::uint64_t losses) {
+        std::cout << label << " mean/max ms: " << (t.calls ? t.total.count() / 1e6 / t.calls : 0)
+                  << "/" << t.longest.count() / 1e6 << " timeouts: " << losses << '\n';
+    };
+    timing('A', s.aTime, s.aTimeouts);
+    timing('B', s.bTime, s.bTimeouts);
     const double n = s.pairs();
     const double rate = s.winRate();
     const auto wins = s.winsAsRed + s.winsAsBlue;
@@ -101,6 +112,7 @@ int run(int argc, char **argv) {
         return 0;
     }
     Config config;
+    std::optional<std::uint32_t> reserve;
     std::string nameA, nameB, path;
     for (int i = 1; i < argc; ++i) {
         const std::string key = argv[i];
@@ -115,6 +127,12 @@ int run(int argc, char **argv) {
             nameA = value;
         else if (key == "--b")
             nameB = value;
+        else if (key == "--time-ms") {
+            config.time.limit = std::chrono::milliseconds(number(value));
+            if (!config.time.limit.count())
+                throw std::invalid_argument("Expected positive time limit");
+        } else if (key == "--reserve-ms")
+            reserve = number(value);
         else if (key == "--pairs")
             config.pairs = number(value);
         else if (key == "--seed")
@@ -126,8 +144,14 @@ int run(int argc, char **argv) {
     }
     if (nameA.empty() || nameB.empty() || !config.pairs)
         throw std::invalid_argument("Specify --a and --b and a positive pair count");
-    const auto &a = strategyNamed(nameA);
-    const auto &b = strategyNamed(nameB);
+    const bool timed = config.time.limit.count() > 0;
+    if (reserve && *reserve >= config.time.limit.count())
+        throw std::invalid_argument("Reserve must be below --time-ms");
+    config.time.reserve =
+        reserve ? std::chrono::milliseconds(*reserve)
+                : std::chrono::duration_cast<std::chrono::microseconds>(config.time.limit) / 20;
+    const auto a = strategyNamed(nameA, timed);
+    const auto &b = strategyNamed(nameB, timed);
     std::ofstream csv;
     PairSink sink;
     if (!path.empty()) {
@@ -138,8 +162,11 @@ int run(int argc, char **argv) {
             throw std::runtime_error("Cannot open " + path);
         csv.exceptions(std::ios::failbit | std::ios::badbit);
         csv << "seed,pair_id,a,b,a_color,red,blue,winner_color,winner_slot,plies,reason,red_layout,"
-               "blue_layout,dice_seed,a_seed,b_seed\n";
-        sink = [&](const PairResult &pair) { writePair(csv, pair, config.seed, nameA, nameB); };
+               "blue_layout,dice_seed,a_seed,b_seed,time_ms,reserve_us,red_calls,red_ns,red_max_ns,"
+               "blue_calls,blue_ns,blue_max_ns\n";
+        sink = [&](const PairResult &pair) {
+            writePair(csv, pair, config.seed, nameA, nameB, config.time);
+        };
     }
     std::cout << "A: " << nameA << "   B: " << nameB << "   Pairs: " << config.pairs
               << "   Seed: " << config.seed << '\n';

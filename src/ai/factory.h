@@ -17,7 +17,7 @@ struct StrategySpec {
 };
 
 const std::vector<StrategySpec> &strategies();
-StrategySpec strategyNamed(const std::string &name);
+StrategySpec strategyNamed(const std::string &name, bool timed = false);
 
 } // namespace einstein
 

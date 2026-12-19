@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <stdexcept>
+#include <thread>
 
 using namespace einstein;
 using namespace einstein::arena;
@@ -24,6 +25,13 @@ class Invalid final : public Strategy {
     }
 };
 
+class Slow final : public Strategy {
+    std::optional<Move> chooseMove(const State &, const SearchLimits &limits) override {
+        check(limits.deadline.has_value(), "missing deadline");
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
+        return std::nullopt;
+    }
+};
 int main() {
     Statistics s;
     const GameResult r{Color::Red, WinReason::Corner, 5};
@@ -41,6 +49,18 @@ int main() {
     Board board;
     check(board.place({4, 3}, {Color::Red, 1}) && board.place({4, 4}, {Color::Blue, 1}), "setup");
     FirstMove player;
+    Slow slow;
+    const auto timeout =
+        playGame(Game(board, std::mt19937(1)), slow, player, {std::chrono::milliseconds(1)});
+    check(timeout.winner == Color::Blue && timeout.reason == WinReason::Timeout &&
+              timeout.plies == 0,
+          "timeout before move");
+    Statistics timed;
+    timed.record(timeout, timeout);
+    timed.record(r, b);
+    check(timed.aTimeouts == 1 && timed.bTimeouts == 1 && timed.minPlies == 0 &&
+              timed.aTime.calls == 1 && timed.bTime.calls == 1,
+          "timeout attribution");
     const auto end = playGame(Game(board, std::mt19937(1)), player, player);
     check(end.reason == WinReason::Both && end.plies == 1, "simultaneous win");
 
