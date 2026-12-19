@@ -14,11 +14,13 @@ struct Decision {
 
 // Decision node with known dice. All values are from Red's perspective.
 std::optional<Decision> decide(const Board &board, Color turn, int dice, int depth,
-                               const Evaluator &evaluator) {
+                               const Evaluator &evaluator, const SearchLimits &limits) {
     const bool red = turn == Color::Red;
     const Color opponent = red ? Color::Blue : Color::Red;
     std::optional<Decision> best;
     for (auto move : legalMoves(board, turn, dice)) {
+        if (limits.expired())
+            return std::nullopt;
         const Board next = applyMove(board, turn, dice, move).value();
         if (winner(next))
             return Decision{move, red ? 1.0 : -1.0};
@@ -29,7 +31,10 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
         } else {
             // Chance node: the opponent chooses only after seeing their roll.
             for (int roll = 1; roll <= piecesPerSide; ++roll) {
-                score += decide(next, opponent, roll, depth - 1, evaluator).value().score;
+                auto child = decide(next, opponent, roll, depth - 1, evaluator, limits);
+                if (!child)
+                    return std::nullopt;
+                score += child->score;
             }
             score /= piecesPerSide;
         }
@@ -42,16 +47,30 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
 
 } // namespace
 
-std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &evaluator,
-                                         int depth) {
+std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &evaluator, int depth,
+                                         const SearchLimits &limits) {
     if (depth < 1)
         throw std::invalid_argument("Depth must be positive");
     if (!state.dice)
         return std::nullopt;
-    const auto decision = decide(state.board, state.turn, *state.dice, depth, evaluator);
-    if (!decision)
+    const auto moves = legalMoves(state.board, state.turn, *state.dice);
+    if (moves.empty())
         return std::nullopt;
-    return decision->move;
+    if (moves.size() == 1)
+        return moves.front();
+    Move best = moves.front();
+    // A partial layer cannot fairly compare the root moves.
+    int layer = limits.deadline ? 1 : depth;
+    while (true) {
+        const auto result = decide(state.board, state.turn, *state.dice, layer, evaluator, limits);
+        if (!result || limits.expired())
+            break;
+        best = result->move;
+        if (layer == depth || result->score == 1 || result->score == -1)
+            break;
+        ++layer;
+    }
+    return best;
 }
 
 } // namespace einstein

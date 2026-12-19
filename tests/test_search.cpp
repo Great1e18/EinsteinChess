@@ -36,6 +36,14 @@ int main() {
               board.place({4, 4}, {blue, 2}),
           "setup");
     const State state{board, red, 1};
+    const SearchLimits expired{SearchLimits::Clock::time_point::min()};
+    const SearchLimits ample{SearchLimits::Clock::time_point::max()};
+    MaterialDistanceEvaluator eval;
+    check(expectiminimaxSearch(state, eval, 3, expired)->to == legalMoves(board, red, 1).front().to,
+          "fallback");
+    check(expectiminimaxSearch(state, eval, 2, ample)->to ==
+              expectiminimaxSearch(state, eval, 2)->to,
+          "completed layer");
     const auto best = expectiminimaxSearch(state, ChanceTest{}, 2);
     check(best && best->to == Position{0, 1}, "six-roll expectation");
     MaterialDistanceEvaluator evaluator;
