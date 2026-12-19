@@ -1,0 +1,162 @@
+#include "arena/arena.h"
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+using namespace einstein;
+using namespace einstein::arena;
+
+void usage() {
+    std::cout
+        << "einstein-arena --a NAME --b NAME [--pairs 1000] [--seed 42] [--csv FILE]\nStrategies:";
+    for (const auto &strategy : strategies())
+        std::cout << ' ' << strategy.name;
+    std::cout << '\n';
+}
+
+std::uint32_t number(const std::string &value) {
+    std::uint32_t result;
+    const auto end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, result);
+    if (parsed.ec != std::errc{} || parsed.ptr != end)
+        throw std::invalid_argument("Expected unsigned 32-bit integer: " + value);
+    return result;
+}
+
+const char *reason(WinReason value) {
+    switch (value) {
+    case WinReason::Corner:
+        return "corner";
+    case WinReason::Elimination:
+        return "elimination";
+    case WinReason::Both:
+        return "both";
+    }
+    throw std::logic_error("Unknown win reason");
+}
+
+std::string encode(const Layout &layout) {
+    std::string result;
+    for (int n : layout)
+        result += std::to_string(n);
+    return result;
+}
+
+void writePair(std::ostream &out, const PairResult &pair, std::uint32_t seed, const std::string &a,
+               const std::string &b) {
+    auto row = [&](GameResult game, bool swapped) {
+        const bool redWon = game.winner == Color::Red;
+        out << seed << ',' << pair.id << ',' << a << ',' << b << ',' << (swapped ? "blue" : "red")
+            << ',' << (swapped ? b : a) << ',' << (swapped ? a : b) << ','
+            << (redWon ? "red" : "blue") << ',' << (redWon != swapped ? "A" : "B") << ','
+            << game.plies << ',' << reason(game.reason) << ',' << encode(pair.red) << ','
+            << encode(pair.blue) << ',' << pair.diceSeed << ',' << pair.seedA << ',' << pair.seedB
+            << '\n';
+    };
+    row(pair.aRed, false);
+    row(pair.aBlue, true);
+}
+
+void report(const Statistics &s, double seconds) {
+    const double n = s.pairs();
+    const double rate = s.winRate();
+    const auto wins = s.winsAsRed + s.winsAsBlue;
+    std::cout << std::fixed << std::setprecision(2) << "Games: " << 2 * s.pairs()
+              << "   A wins: " << wins << "   B wins: " << 2 * s.pairs() - wins
+              << "\n           Total    As red   As blue\n";
+    auto rates = [](char player, double total, double red, double blue) {
+        std::cout << player << "       " << std::setw(7) << total * 100 << "% " << std::setw(7)
+                  << red * 100 << "% " << std::setw(7) << blue * 100 << "%\n";
+    };
+    rates('A', rate, s.winsAsRed / n, s.winsAsBlue / n);
+    rates('B', 1 - rate, 1 - s.winsAsBlue / n, 1 - s.winsAsRed / n);
+    std::cout << "A paired 95% CI (approx.): ";
+    const auto se = s.standardError();
+    if (n >= 30 && se && *se > 0) {
+        std::cout << std::max(0.0, rate - 1.96 * (*se)) * 100 << "% - "
+                  << std::min(1.0, rate + 1.96 * (*se)) * 100 << "%\n";
+    } else {
+        std::cout << "N/A (under 30 pairs or zero sample variance)\n";
+    }
+    std::cout << "Red win rate: " << 50 * (s.winsAsRed + n - s.winsAsBlue) / n << "%\n"
+              << "Plies (avg/min/max): " << s.totalPlies / (2 * n) << '/' << s.minPlies << '/'
+              << s.maxPlies << "\nCorner: " << s.corner << "   Elimination: " << s.elimination
+              << "   Both: " << s.both << "\nElapsed: " << std::setprecision(6) << seconds << " s";
+    if (seconds > 0)
+        std::cout << "   Games/s: " << std::setprecision(2) << 2 * n / seconds;
+    std::cout << '\n';
+}
+
+int run(int argc, char **argv) {
+    if (argc == 1) {
+        usage();
+        return 0;
+    }
+    Config config;
+    std::string nameA, nameB, path;
+    for (int i = 1; i < argc; ++i) {
+        const std::string key = argv[i];
+        if (key == "--help" || key == "--list") {
+            usage();
+            return 0;
+        }
+        if (++i == argc)
+            throw std::invalid_argument("Missing value for " + key);
+        const std::string value = argv[i];
+        if (key == "--a")
+            nameA = value;
+        else if (key == "--b")
+            nameB = value;
+        else if (key == "--pairs")
+            config.pairs = number(value);
+        else if (key == "--seed")
+            config.seed = number(value);
+        else if (key == "--csv" && !value.empty())
+            path = value;
+        else
+            throw std::invalid_argument("Invalid option: " + key);
+    }
+    if (nameA.empty() || nameB.empty() || !config.pairs)
+        throw std::invalid_argument("Specify --a and --b and a positive pair count");
+    const auto &a = strategyNamed(nameA);
+    const auto &b = strategyNamed(nameB);
+    std::ofstream csv;
+    PairSink sink;
+    if (!path.empty()) {
+        if (std::filesystem::exists(path))
+            throw std::runtime_error("File already exists: " + path);
+        csv.open(path);
+        if (!csv)
+            throw std::runtime_error("Cannot open " + path);
+        csv.exceptions(std::ios::failbit | std::ios::badbit);
+        csv << "seed,pair_id,a,b,a_color,red,blue,winner_color,winner_slot,plies,reason,red_layout,"
+               "blue_layout,dice_seed,a_seed,b_seed\n";
+        sink = [&](const PairResult &pair) { writePair(csv, pair, config.seed, nameA, nameB); };
+    }
+    std::cout << "A: " << nameA << "   B: " << nameB << "   Pairs: " << config.pairs
+              << "   Seed: " << config.seed << '\n';
+    const auto start = std::chrono::steady_clock::now();
+    const auto stats = runMatchup(a, b, config, sink);
+    if (csv.is_open())
+        csv.close();
+    report(stats, std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+    return 0;
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    try {
+        return run(argc, argv);
+    } catch (const std::exception &error) {
+        std::cerr << "Arena: " << error.what() << '\n';
+        return 1;
+    }
+}

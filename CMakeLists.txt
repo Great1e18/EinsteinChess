@@ -19,6 +19,7 @@ add_library(einstein_core
 target_include_directories(einstein_core PUBLIC src)
 
 add_library(einstein_ai
+    src/ai/factory.cpp
     src/ai/evaluation/evaluator.cpp
     src/ai/evaluation/material_distance.cpp
     src/ai/search/greedy.cpp
@@ -37,6 +38,12 @@ target_link_libraries(einstein_cli PUBLIC einstein_core PRIVATE einstein_game ei
 add_executable(einstein-cli apps/cli/main.cpp)
 target_link_libraries(einstein-cli PRIVATE einstein_cli)
 
+add_library(einstein_arena src/arena/match.cpp src/arena/arena.cpp)
+target_link_libraries(einstein_arena PUBLIC einstein_game einstein_ai)
+
+add_executable(einstein-arena apps/arena/main.cpp)
+target_link_libraries(einstein-arena PRIVATE einstein_arena)
+
 include(CTest)
 if(BUILD_TESTING)
     function(add_einstein_test name library)
@@ -52,5 +59,6 @@ if(BUILD_TESTING)
     add_einstein_test(random_strategy einstein_ai)
     add_einstein_test(greedy_strategy einstein_ai)
     add_einstein_test(game einstein_game)
+    add_einstein_test(arena einstein_arena)
     add_einstein_test(cli einstein_cli)
 endif()

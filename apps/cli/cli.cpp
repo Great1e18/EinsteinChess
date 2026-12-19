@@ -1,7 +1,6 @@
 #include "cli.h"
 
-#include "ai/strategies/greedy_strategy.h"
-#include "ai/strategies/random_strategy.h"
+#include "ai/factory.h"
 #include "coordinates.h"
 #include "core/random.h"
 #include "core/rules.h"
@@ -138,14 +137,14 @@ Session newSession(const std::string &command, std::mt19937 &rng) {
     const auto blue = randomLayout(rng);
     Session session{Game(initialBoard(red, blue).value(), std::mt19937(rng())), nullptr, nullptr};
     if (command == "r") {
-        session.blue = std::make_unique<RandomStrategy>(rng());
+        session.blue = strategyNamed("random").create(rng());
     } else if (command == "b") {
-        session.red = std::make_unique<RandomStrategy>(rng());
+        session.red = strategyNamed("random").create(rng());
     }
     if (command == "gr") {
-        session.blue = std::make_unique<GreedyStrategy>();
+        session.blue = strategyNamed("greedy").create(0);
     } else if (command == "gb") {
-        session.red = std::make_unique<GreedyStrategy>();
+        session.red = strategyNamed("greedy").create(0);
     }
     return session;
 }
