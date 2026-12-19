@@ -1,4 +1,7 @@
+#include "ai/evaluation/material_distance.h"
 #include "ai/factory.h"
+#include "ai/search/expectiminimax.h"
+#include "ai/search/greedy.h"
 #include "core/rules.h"
 
 #include <stdexcept>
@@ -10,8 +13,37 @@ void check(bool ok, const char *message) {
         throw std::runtime_error(message);
 }
 
+// Blue 1 moves only on roll 1; blue 2 moves on rolls 2..6.
+// For red's right move, blue 1 can force -0.9, otherwise red scores 0.6.
+// Its mean 0.35 beats the downward move's guaranteed 0.3.
+class ChanceTest final : public Evaluator {
+    double estimate(const Board &board, Color turn) const override {
+        check(turn == Color::Red, "expected two plies");
+        if (board.at({0, 1}))
+            return board.at({3, 2}) ? -0.9 : 0.6;
+        if (board.at({1, 0}))
+            return 0.3;
+        return 0.0;
+    }
+};
+
 int main() {
     constexpr auto red = Color::Red, blue = Color::Blue;
+    Board board;
+    check(board.place({0, 0}, {red, 1}) && board.place({3, 3}, {blue, 1}) &&
+              board.place({4, 4}, {blue, 2}),
+          "setup");
+    const State state{board, red, 1};
+    const auto best = expectiminimaxSearch(state, ChanceTest{}, 2);
+    check(best && best->to == Position{0, 1}, "six-roll expectation");
+    MaterialDistanceEvaluator evaluator;
+    for (Color side : {red, blue}) {
+        const State s{board, side, 1};
+        const auto greedy = greedySearch(s, evaluator);
+        const auto one = expectiminimaxSearch(s, evaluator, 1);
+        check(one && greedy && one->to == greedy->to, "depth one differs from greedy");
+    }
+
     Board race;
     check(race.place({3, 3}, {red, 1}) && race.place({1, 1}, {blue, 1}), "race setup");
     for (const auto &spec : strategies()) {

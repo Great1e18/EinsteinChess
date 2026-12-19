@@ -1,5 +1,6 @@
 #include "ai/factory.h"
 
+#include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
 #include "ai/strategies/random_strategy.h"
 #include "ai/strategies/rule_strategy.h"
@@ -13,6 +14,8 @@ const std::vector<StrategySpec> &strategies() {
         {"random", [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }},
         {"greedy", [](std::uint32_t) { return std::make_unique<GreedyStrategy>(); }},
         {"rule", [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }},
+        {"emm2", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(2); }},
+        {"emm3", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(3); }},
     };
     return registry;
 }
