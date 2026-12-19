@@ -24,7 +24,9 @@ add_library(einstein_ai
     src/ai/evaluation/material_distance.cpp
     src/ai/search/greedy.cpp
     src/ai/search/expectiminimax.cpp
+    src/ai/search/monte_carlo.cpp
     src/ai/strategies/expectiminimax_strategy.cpp
+    src/ai/strategies/monte_carlo_strategy.cpp
     src/ai/strategies/rule_strategy.cpp
     src/ai/strategies/greedy_strategy.cpp
     src/ai/strategies/random_strategy.cpp

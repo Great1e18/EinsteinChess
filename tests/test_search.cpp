@@ -66,4 +66,9 @@ int main() {
           "capture setup");
     auto rule = strategyNamed("rule").create(1);
     check(rule->chooseMove({capture, red, 1}).value().to == Position{2, 2}, "prefer enemy");
+    auto mc = strategyNamed("mc60").create(42);
+    auto replay = strategyNamed("mc60").create(42);
+    const auto a = mc->chooseMove(state);
+    const auto b = replay->chooseMove(state);
+    check(a && b && a->to == b->to && applyMove(board, red, 1, *a), "reproducible rollout");
 }

@@ -2,6 +2,7 @@
 
 #include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
+#include "ai/strategies/monte_carlo_strategy.h"
 #include "ai/strategies/random_strategy.h"
 #include "ai/strategies/rule_strategy.h"
 
@@ -16,6 +17,7 @@ const std::vector<StrategySpec> &strategies() {
         {"rule", [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }},
         {"emm2", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(2); }},
         {"emm3", [](std::uint32_t) { return std::make_unique<ExpectiminimaxStrategy>(3); }},
+        {"mc60", [](std::uint32_t seed) { return std::make_unique<MonteCarloStrategy>(60, seed); }},
     };
     return registry;
 }
