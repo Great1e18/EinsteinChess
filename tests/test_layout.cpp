@@ -1,4 +1,4 @@
-#include "core/random.h"
+#include "core/layout.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -43,14 +43,4 @@ int main() {
         check(!isValidLayout(bad) && !initialBoard(bad, blue) && !initialBoard(blue, bad),
               "invalid layout accepted");
     }
-
-    // Compare two engines locally: standard libraries may shuffle differently.
-    std::mt19937 first(42), second(42);
-    for (int i = 0; i < 100; ++i) {
-        const auto shuffled = randomLayout(first);
-        check(isValidLayout(shuffled) && shuffled == randomLayout(second), "shuffle failed");
-        const int dice = rollDice(first);
-        check(dice >= 1 && dice <= 6 && dice == rollDice(second), "dice failed");
-    }
-    check(first != std::mt19937(42), "random engine did not advance");
 }

@@ -2,6 +2,17 @@
 
 namespace einstein {
 
+bool Board::empty() const {
+    for (const auto &row : cells_) {
+        for (const auto &cell : row) {
+            if (cell) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 std::optional<Piece> Board::at(Position pos) const { return cells_.at(pos.row).at(pos.col); }
 
 std::optional<Position> Board::find(Piece piece) const {

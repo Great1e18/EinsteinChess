@@ -1,4 +1,5 @@
 #include "cli.h"
+#include "coordinates.h"
 
 #include <sstream>
 #include <stdexcept>
@@ -27,6 +28,14 @@ std::string turn(const std::string &text, std::size_t start) {
 } // namespace
 
 int main() {
+    using namespace einstein;
+    check(cli::fromXY(3, 1) == Position{0, 2}, "expected column before row");
+    check(cli::formatPosition({1, 3}) == "(4,2)", "wrong display coordinates");
+    check(cli::fromXY(1, 5) == Position{4, 0} && cli::formatPosition({0, 4}) == "(5,1)",
+          "edge coordinates");
+    check(!cli::fromXY(0, 1) && !cli::fromXY(1, 0) && !cli::fromXY(6, 1) && !cli::fromXY(1, 6),
+          "off-board input");
+
     const auto paused = run("c\nh\nn\n9\n1 2 3\n3 3 3 4\n1 2 3 6\n1 2 3 4x\nm\nn\nno\nc\nq\n");
     for (const auto *message : {"没有可继续", "每回合自动掷骰", "序号超出范围", "四个坐标",
                                 "起点没有棋子", "坐标范围", "格式错误", "放弃当前对局"}) {

@@ -30,6 +30,8 @@ std::optional<Color> winner(const Board &board) {
     return red ? Color::Red : Color::Blue;
 }
 
+bool isPlayable(const Board &board) { return !board.empty() && !winner(board); }
+
 namespace {
 
 void appendMoves(std::vector<Move> &moves, Position from, Color player) {

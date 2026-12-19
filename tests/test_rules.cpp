@@ -14,11 +14,13 @@ int main() {
     constexpr auto red = Color::Red;
     constexpr auto blue = Color::Blue;
     Board board;
+    check(!isPlayable(board), "empty setup cannot start");
     check(!winner(board), "empty board");
     check(board.place({0, 0}, {red, 1}) && board.place({1, 1}, {red, 3}) &&
               board.place({1, 2}, {red, 6}) && board.place({2, 2}, {blue, 3}),
           "setup");
 
+    check(isPlayable(board), "live position rejected");
     check(legalMoves(board, red, 3).size() == 3, "exact number");
     check(legalMoves(board, red, 4).size() == 6, "two candidates");
     check(!applyMove(board, red, 4, {{0, 0}, {1, 0}}), "skip more distant number");
@@ -45,5 +47,6 @@ int main() {
     auto redWin = applyMove(edge, red, 6, {{4, 3}, {4, 4}});
     auto blueWin = applyMove(edge, blue, 1, {{1, 0}, {0, 0}});
     check(redWin && winner(*redWin) == red && blueWin && winner(*blueWin) == blue, "goal corners");
+    check(!isPlayable(*win) && !isPlayable(*blueWin), "terminal position accepted");
     check(legalMoves(*blueWin, red, 2).empty(), "no moves after corner win");
 }

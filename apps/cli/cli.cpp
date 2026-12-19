@@ -1,5 +1,6 @@
 #include "cli.h"
 
+#include "coordinates.h"
 #include "core/random.h"
 #include "core/rules.h"
 #include "game/game.h"
@@ -49,8 +50,8 @@ void printMoves(std::ostream &out, const State &state, const std::vector<Move> &
     out << side(state.turn) << "行动  |  骰子 " << *state.dice << "  |  可选走法\n";
     for (std::size_t i = 0; i < moves.size(); ++i) {
         const auto [from, to] = moves[i];
-        out << "  " << i + 1 << ". " << label(*state.board.at(from)) << "  (" << from.col + 1 << ','
-            << from.row + 1 << ") -> (" << to.col + 1 << ',' << to.row + 1 << ')';
+        out << "  " << i + 1 << ". " << label(*state.board.at(from)) << "  "
+            << cli::formatPosition(from) << " -> " << cli::formatPosition(to);
         if (auto target = state.board.at(to)) {
             out << (target->color == state.turn ? "  吃己方 " : "  吃对方 ") << label(*target);
         }
@@ -81,13 +82,13 @@ std::optional<Move> parseMove(const std::string &line, const std::vector<Move> &
         out << "请输入一个序号或四个坐标。\n";
         return std::nullopt;
     }
-    // Local input is one-based (column, row). Core positions are zero-based (row, column).
-    Move move{{numbers[1] - 1, numbers[0] - 1}, {numbers[3] - 1, numbers[2] - 1}};
-    if (!isInside(move.from) || !isInside(move.to)) {
+    const auto from = cli::fromXY(numbers[0], numbers[1]);
+    const auto to = cli::fromXY(numbers[2], numbers[3]);
+    if (!from || !to) {
         out << "坐标范围为 1 到 5。\n";
         return std::nullopt;
     }
-    return move;
+    return Move{*from, *to};
 }
 
 void explainIllegal(std::ostream &out, const State &state, Move move,

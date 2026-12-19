@@ -10,6 +10,8 @@ namespace einstein {
 
 class Board {
   public:
+    bool empty() const;
+
     // Empty cells return nullopt. Off-board coordinates throw std::out_of_range.
     std::optional<Piece> at(Position pos) const;
     std::optional<Position> find(Piece piece) const;

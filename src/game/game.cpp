@@ -9,8 +9,7 @@ namespace einstein {
 
 Game::Game(const Board &board, const std::mt19937 &rng)
     : state_{board, Color::Red, std::nullopt}, rng_(rng) {
-    // Every playable board has a legal red move for any roll, including 1.
-    if (legalMoves(board, Color::Red, 1).empty()) {
+    if (!isPlayable(board)) {
         throw std::invalid_argument("A new game requires a playable board");
     }
 }

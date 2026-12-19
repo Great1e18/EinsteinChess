@@ -10,6 +10,9 @@ namespace einstein {
 // An empty setup board has no winner.
 std::optional<Color> winner(const Board &board);
 
+// Both sides have pieces and neither has won.
+bool isPlayable(const Board &board);
+
 // Finished games and invalid dice produce no moves.
 std::vector<Move> legalMoves(const Board &board, Color player, int dice);
 
