@@ -7,13 +7,13 @@
 需要 C++17 编译器和 CMake 3.16 或更高版本。在项目根目录执行以下命令。macOS 如使用本地虚拟环境中的工具，先执行 `source .venv/bin/activate`。
 
 ```sh
-cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/macos
-./build/macos/einstein-cli
-(cd build/macos && ctest --output-on-failure)
+cmake -S . -B build/macos-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/macos-debug
+./build/macos-debug/einstein-cli
+(cd build/macos-debug && ctest --output-on-failure)
 ```
 
-Ubuntu 安装 `g++ cmake make` 后，将上述命令中的 `build/macos` 换成 `build/linux`。本机可从项目根目录执行 `orb -m dev` 进入 Ubuntu。两个系统共用源码，分别保留编译器配置和构建产物。
+Ubuntu 安装 `g++ cmake make` 后，将上述命令中的 `build/macos-debug` 换成 `build/linux-debug`。本机可从项目根目录执行 `orb -m dev` 进入 Ubuntu。两个系统共用源码，分别保留编译器配置和构建产物。
 
 Windows 使用 Visual Studio 生成器时，执行 `cmake -S . -B build/windows` 和 `cmake --build build/windows --config Debug`，然后运行 `.\build\windows\Debug\einstein-cli.exe`。
 
@@ -38,15 +38,15 @@ Windows 使用 Visual Studio 生成器时，执行 `cmake -S . -B build/windows`
 | emm2 / emm3 | Expectiminimax 看两步或三步（含当前步），每个未知骰子枚举六个点数，分别选最优应对后取平均，叶节点沿用贪心的估值器 |
 | mc60 | 每个候选走法随机模拟 60 盘到终局，选胜局最多的一步。直接获胜或仅有一种走法时提前返回 |
 
-批量对战建议使用 Release 构建，例如 `cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release` 后运行 `cmake --build build/release`。
+批量对战建议使用 Release 构建，例如 `cmake -S . -B build/macos-release -DCMAKE_BUILD_TYPE=Release` 后运行 `cmake --build build/macos-release`。
 
 ## Arena 策略对战
 
 一次比较两种策略。用 `--list` 查看名称，替换 `--a`、`--b` 即可测试其他组合。也可以指定相同策略自对弈。
 
 ```sh
-./build/macos/einstein-arena --list
-./build/macos/einstein-arena --a greedy --b random --pairs 1000 --seed 42 --csv build/greedy-random.csv
+./build/macos-debug/einstein-arena --list
+./build/macos-debug/einstein-arena --a greedy --b random --pairs 1000 --seed 42 --csv greedy-random.csv
 ```
 
 默认 1000 对、种子 42。每对两盘，双方交换颜色，共用起始棋盘和骰子序列。每盘重新创建策略，策略种子跟随 A/B。相同主种子与配对编号在同一构建环境下可复现，跨标准库时洗牌和掷骰结果可能不同。
@@ -54,6 +54,8 @@ Windows 使用 Visual Studio 生成器时，执行 `cmake -S . -B build/windows`
 可省略 `--csv`。指定时每盘写一行，文件不能已存在。`pair_id` 从 0 开始，`winner_slot` 标明 A 或 B，`plies` 是双方行动总数。`reason` 将到角、吃光和同时达成分别记为 corner、elimination、both。两方布局按各自起始区域顺序编码为六位数字。
 
 A 的 95% 区间用每对的胜场比例（0、0.5 或 1）做正态近似。少于 30 对或样本方差为零时不报告。耗时包括可选的 CSV 写入。新增策略时在 `src/ai/factory.cpp` 注册唯一短名和构造函数即可，策略名使用字母、数字、连字符或下划线。
+
+实验配置、结果归档和复现说明见 [experiments](experiments/README.md)。
 
 ## 开发方向
 

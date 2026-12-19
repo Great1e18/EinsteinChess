@@ -1,0 +1,7 @@
+{
+  "name": "001_initial",
+  "strategies": ["random", "greedy", "rule", "emm2", "emm3", "mc60"],
+  "pairs": 500,
+  "seed": 42,
+  "time_ms": null
+}
