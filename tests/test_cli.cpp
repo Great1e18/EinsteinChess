@@ -45,10 +45,39 @@ int main() {
     check(run("n\nm\nn\ny\n").find("双方随机布阵", run("n\nm\n").size()) != std::string::npos,
           "confirmed restart failed");
 
+    const auto red = run("r\n1\nq\n");
+    check(red.find("红方行动") < red.find("蓝方 AI") &&
+              red.find("红方行动", red.find("蓝方 AI")) != std::string::npos,
+          "AI did not reply");
+    const auto blue = run("b\nq\n");
+    check(blue.find("红方 AI") < blue.find("蓝方行动") &&
+              blue.find("蓝方行动") != std::string::npos,
+          "AI did not open");
+    const auto resumed = run("r\n1\nm\nc\n1\nq\n");
+    const auto direct = run("r\n1\n1\nq\n");
+    const auto lastAI = resumed.rfind("蓝方 AI");
+    check(lastAI != std::string::npos && lastAI != resumed.find("蓝方 AI") &&
+              resumed.substr(lastAI) == direct.substr(direct.rfind("蓝方 AI")),
+          "AI changed after resume");
+    const auto switched = run("n\nm\nb\ny\nm\nn\ny\n1\nq\n");
+    check(switched.find("红方 AI") != std::string::npos &&
+              switched.find("蓝方行动", switched.rfind("双方随机布阵")) != std::string::npos,
+          "switch between human and AI modes");
+
     // Read the first advertised move each turn and replay the same game by coordinates.
     std::string commands = "n\n";
     for (int i = 0; i < 100; ++i)
         commands += "1\n";
+    for (const char mode : {'r', 'b'}) {
+        check(run(mode + commands.substr(1)).find("获胜！") != std::string::npos,
+              "unfinished AI game");
+    }
+    for (const std::string mode : {"gr", "gb"}) {
+        const auto game = run(mode + commands.substr(1));
+        check(game.find(mode == "gr" ? "蓝方 AI" : "红方 AI") != std::string::npos &&
+                  game.find("获胜！") != std::string::npos,
+              "unfinished greedy game");
+    }
     const auto transcript = run(commands);
     const auto win = transcript.find("获胜！");
     check(win != std::string::npos, "game never finished");

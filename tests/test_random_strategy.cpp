@@ -1,4 +1,4 @@
-#include "ai/random_strategy.h"
+#include "ai/strategies/random_strategy.h"
 
 #include <array>
 #include <stdexcept>

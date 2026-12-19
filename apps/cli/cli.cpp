@@ -1,5 +1,7 @@
 #include "cli.h"
 
+#include "ai/strategies/greedy_strategy.h"
+#include "ai/strategies/random_strategy.h"
 #include "coordinates.h"
 #include "core/random.h"
 #include "core/rules.h"
@@ -7,6 +9,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -46,16 +49,21 @@ void help(std::ostream &out) {
            "m 返回菜单并保留局面和点数，q 退出程序。退出后不保留对局。\n";
 }
 
+void printMove(std::ostream &out, const State &state, Move move) {
+    const auto [from, to] = move;
+    out << label(*state.board.at(from)) << "  " << cli::formatPosition(from) << " -> "
+        << cli::formatPosition(to);
+    if (auto target = state.board.at(to)) {
+        out << (target->color == state.turn ? "  吃己方 " : "  吃对方 ") << label(*target);
+    }
+    out << '\n';
+}
+
 void printMoves(std::ostream &out, const State &state, const std::vector<Move> &moves) {
     out << side(state.turn) << "行动  |  骰子 " << *state.dice << "  |  可选走法\n";
     for (std::size_t i = 0; i < moves.size(); ++i) {
-        const auto [from, to] = moves[i];
-        out << "  " << i + 1 << ". " << label(*state.board.at(from)) << "  "
-            << cli::formatPosition(from) << " -> " << cli::formatPosition(to);
-        if (auto target = state.board.at(to)) {
-            out << (target->color == state.turn ? "  吃己方 " : "  吃对方 ") << label(*target);
-        }
-        out << '\n';
+        out << "  " << i + 1 << ". ";
+        printMove(out, state, moves[i]);
     }
 }
 
@@ -118,13 +126,55 @@ bool readLine(std::istream &in, std::ostream &out, std::string &line) {
     return true;
 }
 
+// Empty strategy pointers represent human players.
+struct Session {
+    Game game;
+    std::unique_ptr<Strategy> red;
+    std::unique_ptr<Strategy> blue;
+};
+
+Session newSession(const std::string &command, std::mt19937 &rng) {
+    const auto red = randomLayout(rng);
+    const auto blue = randomLayout(rng);
+    Session session{Game(initialBoard(red, blue).value(), std::mt19937(rng())), nullptr, nullptr};
+    if (command == "r") {
+        session.blue = std::make_unique<RandomStrategy>(rng());
+    } else if (command == "b") {
+        session.red = std::make_unique<RandomStrategy>(rng());
+    }
+    if (command == "gr") {
+        session.blue = std::make_unique<GreedyStrategy>();
+    } else if (command == "gb") {
+        session.red = std::make_unique<GreedyStrategy>();
+    }
+    return session;
+}
+
 // Return false when the user quits or the input stream ends.
-bool playGame(Game &game, std::istream &in, std::ostream &out) {
+bool playGame(Session &session, std::istream &in, std::ostream &out) {
+    auto &game = session.game;
+    if (session.red || session.blue) {
+        out << (session.red ? "你执蓝方，AI 执红方。" : "你执红方，AI 执蓝方。") << '\n';
+    }
     while (!game.winner()) {
         if (game.phase() == Phase::AwaitingRoll && game.rollDice() != RollResult::Success) {
             throw std::logic_error("Cannot roll at the start of a turn");
         }
         const auto &state = game.state();
+        const auto &ai = state.turn == Color::Red ? session.red : session.blue;
+        if (ai) {
+            const auto move = ai->chooseMove(state);
+            if (!move) {
+                throw std::logic_error("AI returned no move on a playable turn");
+            }
+            printBoard(out, state.board);
+            out << side(state.turn) << " AI  |  骰子 " << *state.dice << "  |  ";
+            printMove(out, state, *move);
+            if (game.play(*move) != PlayResult::Success) {
+                throw std::logic_error("AI returned an illegal move");
+            }
+            continue;
+        }
         const auto moves = legalMoves(state.board, state.turn, *state.dice);
         printBoard(out, state.board);
         printMoves(out, state, moves);
@@ -156,42 +206,43 @@ bool playGame(Game &game, std::istream &in, std::ostream &out) {
 } // namespace
 
 void runCli(std::istream &input, std::ostream &output, std::mt19937 &rng) {
-    output << "EinsteinChess  |  爱因斯坦棋 · 本地双人\n";
-    std::optional<Game> game;
+    output << "EinsteinChess  |  爱因斯坦棋\n";
+    std::optional<Session> session;
     std::string line;
     while (true) {
-        output << "\nn 新局  c 继续  h 规则  q 退出\n";
+        output << "\nn 本地双人  c 继续  h 规则  q 退出\n"
+                  "随机 AI：r  我执红（先手）  b  我执蓝（后手）\n"
+                  "贪心 AI：gr 我执红（先手）  gb 我执蓝（后手）\n";
         if (!readLine(input, output, line) || line == "q")
             return;
         if (line == "h") {
             help(output);
             continue;
         }
-        if (line == "n") {
-            if (game) {
+        if (line == "n" || line == "r" || line == "b" || line == "gr" || line == "gb") {
+            const auto command = line;
+            if (session) {
                 output << "放弃当前对局并开始新局？输入 y 确认，其他输入取消。\n";
                 if (!readLine(input, output, line))
                     return;
                 if (line != "y")
                     continue;
             }
-            const auto red = randomLayout(rng);
-            const auto blue = randomLayout(rng);
-            game.emplace(initialBoard(red, blue).value(), std::mt19937(rng()));
+            session = newSession(command, rng);
             output << "双方随机布阵。红方 R 先走，蓝方 B 后走。\n";
         } else if (line == "c") {
-            if (!game) {
+            if (!session) {
                 output << "没有可继续的对局。\n";
                 continue;
             }
         } else {
-            output << "请输入 n、c、h 或 q。\n";
+            output << "请输入 n、r、b、gr、gb、c、h 或 q。\n";
             continue;
         }
-        if (!playGame(*game, input, output))
+        if (!playGame(*session, input, output))
             return;
-        if (game->winner())
-            game.reset();
+        if (session->game.winner())
+            session.reset();
     }
 }
 

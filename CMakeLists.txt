@@ -18,7 +18,13 @@ add_library(einstein_core
 )
 target_include_directories(einstein_core PUBLIC src)
 
-add_library(einstein_ai src/ai/random_strategy.cpp)
+add_library(einstein_ai
+    src/ai/evaluation/evaluator.cpp
+    src/ai/evaluation/material_distance.cpp
+    src/ai/search/greedy.cpp
+    src/ai/strategies/greedy_strategy.cpp
+    src/ai/strategies/random_strategy.cpp
+)
 target_link_libraries(einstein_ai PUBLIC einstein_core)
 
 add_library(einstein_game src/game/game.cpp)
@@ -26,7 +32,7 @@ target_link_libraries(einstein_game PUBLIC einstein_core)
 
 add_library(einstein_cli apps/cli/cli.cpp apps/cli/coordinates.cpp)
 target_include_directories(einstein_cli PUBLIC apps/cli)
-target_link_libraries(einstein_cli PUBLIC einstein_core PRIVATE einstein_game)
+target_link_libraries(einstein_cli PUBLIC einstein_core PRIVATE einstein_game einstein_ai)
 
 add_executable(einstein-cli apps/cli/main.cpp)
 target_link_libraries(einstein-cli PRIVATE einstein_cli)
@@ -44,6 +50,7 @@ if(BUILD_TESTING)
     add_einstein_test(layout einstein_core)
     add_einstein_test(random einstein_core)
     add_einstein_test(random_strategy einstein_ai)
+    add_einstein_test(greedy_strategy einstein_ai)
     add_einstein_test(game einstein_game)
     add_einstein_test(cli einstein_cli)
 endif()
