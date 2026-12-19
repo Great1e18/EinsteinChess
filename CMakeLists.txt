@@ -18,6 +18,9 @@ add_library(einstein_core
 )
 target_include_directories(einstein_core PUBLIC src)
 
+add_library(einstein_ai src/ai/random_strategy.cpp)
+target_link_libraries(einstein_ai PUBLIC einstein_core)
+
 add_library(einstein_game src/game/game.cpp)
 target_link_libraries(einstein_game PUBLIC einstein_core)
 
@@ -40,6 +43,7 @@ if(BUILD_TESTING)
     add_einstein_test(rules einstein_core)
     add_einstein_test(layout einstein_core)
     add_einstein_test(random einstein_core)
+    add_einstein_test(random_strategy einstein_ai)
     add_einstein_test(game einstein_game)
     add_einstein_test(cli einstein_cli)
 endif()
