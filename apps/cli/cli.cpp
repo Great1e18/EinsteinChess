@@ -132,19 +132,13 @@ struct Session {
     std::unique_ptr<Strategy> blue;
 };
 
-Session newSession(const std::string &command, std::mt19937 &rng) {
+Session newSession(const StrategySpec *opponent, bool humanRed, std::mt19937 &rng) {
     const auto red = randomLayout(rng);
     const auto blue = randomLayout(rng);
     Session session{Game(initialBoard(red, blue).value(), std::mt19937(rng())), nullptr, nullptr};
-    if (command == "r") {
-        session.blue = strategyNamed("random").create(rng());
-    } else if (command == "b") {
-        session.red = strategyNamed("random").create(rng());
-    }
-    if (command == "gr") {
-        session.blue = strategyNamed("greedy").create(0);
-    } else if (command == "gb") {
-        session.red = strategyNamed("greedy").create(0);
+    if (opponent) {
+        auto &ai = humanRed ? session.blue : session.red;
+        ai = opponent->create(rng());
     }
     return session;
 }
@@ -212,14 +206,36 @@ void runCli(std::istream &input, std::ostream &output, std::mt19937 &rng) {
         output << "\nn 本地双人  c 继续  h 规则  q 退出\n"
                   "随机 AI：r  我执红（先手）  b  我执蓝（后手）\n"
                   "贪心 AI：gr 我执红（先手）  gb 我执蓝（后手）\n";
+        output << "策略名 + 你执的颜色 r/b（例如 emm2 r）：";
+        for (const auto &spec : strategies())
+            output << ' ' << spec.name;
+        output << '\n';
         if (!readLine(input, output, line) || line == "q")
             return;
         if (line == "h") {
             help(output);
             continue;
         }
-        if (line == "n" || line == "r" || line == "b" || line == "gr" || line == "gb") {
-            const auto command = line;
+        if (line != "c") {
+            if (line == "r" || line == "b")
+                line = "random " + line;
+            if (line == "gr" || line == "gb")
+                line = "greedy " + line.substr(1);
+            const StrategySpec *opponent = nullptr;
+            std::string color;
+            if (line != "n") {
+                std::istringstream command(line);
+                std::string name, extra;
+                command >> name >> color;
+                for (const auto &spec : strategies()) {
+                    if (spec.name == name)
+                        opponent = &spec;
+                }
+                if (!opponent || (color != "r" && color != "b") || command >> extra) {
+                    output << "请输入菜单命令或策略名及己方颜色，例如 emm2 r。\n";
+                    continue;
+                }
+            }
             if (session) {
                 output << "放弃当前对局并开始新局？输入 y 确认，其他输入取消。\n";
                 if (!readLine(input, output, line))
@@ -227,15 +243,10 @@ void runCli(std::istream &input, std::ostream &output, std::mt19937 &rng) {
                 if (line != "y")
                     continue;
             }
-            session = newSession(command, rng);
+            session = newSession(opponent, color == "r", rng);
             output << "双方随机布阵。红方 R 先走，蓝方 B 后走。\n";
-        } else if (line == "c") {
-            if (!session) {
-                output << "没有可继续的对局。\n";
-                continue;
-            }
-        } else {
-            output << "请输入 n、r、b、gr、gb、c、h 或 q。\n";
+        } else if (!session) {
+            output << "没有可继续的对局。\n";
             continue;
         }
         if (!playGame(*session, input, output))

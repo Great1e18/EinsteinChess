@@ -78,6 +78,12 @@ int main() {
                   game.find("获胜！") != std::string::npos,
               "unfinished greedy game");
     }
+    for (const std::string name : {"rule", "emm2", "emm3", "mc60"}) {
+        const auto game = run(name + " b\nq\n");
+        check(game.find("红方 AI") < game.find("蓝方行动") &&
+                  game.find("蓝方行动") != std::string::npos,
+              "named opponent did not open");
+    }
     const auto transcript = run(commands);
     const auto win = transcript.find("获胜！");
     check(win != std::string::npos, "game never finished");
