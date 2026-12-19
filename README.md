@@ -67,9 +67,16 @@ A 的 95% 区间用每对的胜场比例（0、0.5 或 1）做正态近似。少
 
 Arena 在策略返回时检查实际墙钟时间，超过上限判负（timeout），无法抢占卡死的策略。CSV 追加时限（毫秒，0 表示不限）、预留（微秒）、双方调用次数、总耗时和最大耗时（纳秒），包含超时调用。plies 只计成功走子。限时结果受系统负载影响，固定种子也不能保证逐盘相同。
 
-## 开发方向
+## Botzone 单文件验证
 
-计划让图形界面和 Botzone 复用现有棋规与策略。后续探索单文件打包和价值网络。
+运行 `python3 tools/bundle_botzone.py` 生成 `dist/bot.cpp`。脚本只合并指定的实现和项目头文件。入口按 [EinStein 交互说明](https://wiki.botzone.org.cn/index.php?title=EinStein) 使用 JsonCpp，普通 CMake 构建无需该库。Ubuntu 已有 libjsoncpp-dev 时可执行
+
+```sh
+g++ -std=c++17 -O2 dist/bot.cpp -ljsoncpp -o dist/bot
+python3 tests/test_botzone.py ./dist/bot
+```
+
+当前只验证一套组合。入口使用固定布局编码 0、material 估值、最多三层 EMM，进程进入 main 后的搜索截止时间设为 900 毫秒。修改 apps/botzone/main.cpp 和脚本中的 SOURCES 后重新生成。该配置用于验证打包和协议，尚未在线评测。
 
 课程原始资料仅保存在本地 `references/`，不随仓库分发。
 
