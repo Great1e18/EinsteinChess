@@ -23,6 +23,7 @@ add_library(einstein_ai
     src/ai/evaluation/evaluator.cpp
     src/ai/evaluation/material_distance.cpp
     src/ai/search/greedy.cpp
+    src/ai/strategies/rule_strategy.cpp
     src/ai/strategies/greedy_strategy.cpp
     src/ai/strategies/random_strategy.cpp
 )
@@ -58,6 +59,7 @@ if(BUILD_TESTING)
     add_einstein_test(random einstein_core)
     add_einstein_test(random_strategy einstein_ai)
     add_einstein_test(greedy_strategy einstein_ai)
+    add_einstein_test(search einstein_ai)
     add_einstein_test(game einstein_game)
     add_einstein_test(arena einstein_arena)
     add_einstein_test(cli einstein_cli)

@@ -2,6 +2,7 @@
 
 #include "ai/strategies/greedy_strategy.h"
 #include "ai/strategies/random_strategy.h"
+#include "ai/strategies/rule_strategy.h"
 
 #include <stdexcept>
 
@@ -11,6 +12,7 @@ const std::vector<StrategySpec> &strategies() {
     static const std::vector<StrategySpec> registry{
         {"random", [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }},
         {"greedy", [](std::uint32_t) { return std::make_unique<GreedyStrategy>(); }},
+        {"rule", [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }},
     };
     return registry;
 }
