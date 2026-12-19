@@ -1,0 +1,8 @@
+{
+  "name": "002_equal_time",
+  "strategies": ["emm:material", "mc"],
+  "pairs": 50,
+  "seed": 42,
+  "time_ms": 5,
+  "reserve_ms": 1
+}
