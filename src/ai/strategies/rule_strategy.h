@@ -7,7 +7,8 @@ namespace einstein {
 
 class RuleStrategy final : public Strategy {
   public:
-    [[nodiscard]] std::optional<Move> chooseMove(const State &state) override;
+    [[nodiscard]] std::optional<Move> chooseMove(const State &state,
+                                                 const SearchLimits & = {}) override;
 };
 
 } // namespace einstein

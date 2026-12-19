@@ -12,7 +12,8 @@ class ExpectiminimaxStrategy final : public Strategy {
   public:
     explicit ExpectiminimaxStrategy(int depth);
     ExpectiminimaxStrategy(int depth, std::unique_ptr<Evaluator> evaluator);
-    [[nodiscard]] std::optional<Move> chooseMove(const State &state) override;
+    [[nodiscard]] std::optional<Move> chooseMove(const State &state,
+                                                 const SearchLimits & = {}) override;
 
   private:
     int depth_;

@@ -10,7 +10,8 @@ namespace einstein {
 class MonteCarloStrategy final : public Strategy {
   public:
     MonteCarloStrategy(int samplesPerMove, std::mt19937::result_type seed);
-    [[nodiscard]] std::optional<Move> chooseMove(const State &state) override;
+    [[nodiscard]] std::optional<Move> chooseMove(const State &state,
+                                                 const SearchLimits & = {}) override;
 
   private:
     int samplesPerMove_;

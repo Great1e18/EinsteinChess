@@ -12,7 +12,7 @@ MonteCarloStrategy::MonteCarloStrategy(int samplesPerMove, std::mt19937::result_
         throw std::invalid_argument("Samples per move must be positive");
 }
 
-std::optional<Move> MonteCarloStrategy::chooseMove(const State &state) {
+std::optional<Move> MonteCarloStrategy::chooseMove(const State &state, const SearchLimits &) {
     return monteCarloSearch(state, samplesPerMove_, rng_);
 }
 

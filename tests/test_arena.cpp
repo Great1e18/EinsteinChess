@@ -13,13 +13,15 @@ void check(bool ok, const char *message) {
 }
 
 class FirstMove final : public Strategy {
-    std::optional<Move> chooseMove(const State &state) override {
+    std::optional<Move> chooseMove(const State &state, const SearchLimits &) override {
         return legalMoves(state.board, state.turn, *state.dice).front();
     }
 };
 
 class Invalid final : public Strategy {
-    std::optional<Move> chooseMove(const State &) override { return std::nullopt; }
+    std::optional<Move> chooseMove(const State &, const SearchLimits &) override {
+        return std::nullopt;
+    }
 };
 
 int main() {

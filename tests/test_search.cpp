@@ -29,6 +29,8 @@ class ChanceTest final : public Evaluator {
 
 int main() {
     constexpr auto red = Color::Red, blue = Color::Blue;
+    check(!SearchLimits{}.expired(), "unlimited budget");
+    check(SearchLimits{SearchLimits::Clock::time_point::min()}.expired(), "expired budget");
     Board board;
     check(board.place({0, 0}, {red, 1}) && board.place({3, 3}, {blue, 1}) &&
               board.place({4, 4}, {blue, 2}),

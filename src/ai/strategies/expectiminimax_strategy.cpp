@@ -17,7 +17,7 @@ ExpectiminimaxStrategy::ExpectiminimaxStrategy(int depth, std::unique_ptr<Evalua
         throw std::invalid_argument("Expected positive depth and evaluator");
 }
 
-std::optional<Move> ExpectiminimaxStrategy::chooseMove(const State &state) {
+std::optional<Move> ExpectiminimaxStrategy::chooseMove(const State &state, const SearchLimits &) {
     return expectiminimaxSearch(state, *evaluator_, depth_);
 }
 

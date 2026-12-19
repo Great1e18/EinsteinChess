@@ -12,7 +12,8 @@ class GreedyStrategy final : public Strategy {
   public:
     GreedyStrategy();
     explicit GreedyStrategy(std::unique_ptr<Evaluator> evaluator);
-    [[nodiscard]] std::optional<Move> chooseMove(const State &state) override;
+    [[nodiscard]] std::optional<Move> chooseMove(const State &state,
+                                                 const SearchLimits & = {}) override;
 
   private:
     std::unique_ptr<Evaluator> evaluator_;

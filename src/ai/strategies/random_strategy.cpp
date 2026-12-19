@@ -8,7 +8,7 @@ namespace einstein {
 
 RandomStrategy::RandomStrategy(std::mt19937::result_type seed) : rng_(seed) {}
 
-std::optional<Move> RandomStrategy::chooseMove(const State &state) {
+std::optional<Move> RandomStrategy::chooseMove(const State &state, const SearchLimits &) {
     if (!state.dice) {
         return std::nullopt;
     }

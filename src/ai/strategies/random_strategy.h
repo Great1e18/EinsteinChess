@@ -11,7 +11,8 @@ class RandomStrategy final : public Strategy {
   public:
     explicit RandomStrategy(std::mt19937::result_type seed);
 
-    [[nodiscard]] std::optional<Move> chooseMove(const State &state) override;
+    [[nodiscard]] std::optional<Move> chooseMove(const State &state,
+                                                 const SearchLimits & = {}) override;
 
   private:
     std::mt19937 rng_;

@@ -4,7 +4,7 @@
 
 namespace einstein {
 
-std::optional<Move> RuleStrategy::chooseMove(const State &state) {
+std::optional<Move> RuleStrategy::chooseMove(const State &state, const SearchLimits &) {
     if (!state.dice)
         return std::nullopt;
     std::optional<Move> best;

@@ -17,7 +17,7 @@ GreedyStrategy::GreedyStrategy(std::unique_ptr<Evaluator> evaluator)
     }
 }
 
-std::optional<Move> GreedyStrategy::chooseMove(const State &state) {
+std::optional<Move> GreedyStrategy::chooseMove(const State &state, const SearchLimits &) {
     return greedySearch(state, *evaluator_);
 }
 
