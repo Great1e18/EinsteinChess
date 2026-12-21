@@ -46,13 +46,17 @@ std::vector<Move> legalMoves(const Board &board, Color player, int dice) {
     return moves;
 }
 
+Board applyLegalMove(const Board &board, Move move) {
+    Board next = board;
+    next.cells_[move.to.row][move.to.col] = board.cells_[move.from.row][move.from.col];
+    next.cells_[move.from.row][move.from.col].reset();
+    return next;
+}
+
 std::optional<Board> applyMove(const Board &board, Color player, int dice, Move move) {
     for (const Move &legal : legalMoves(board, player, dice)) {
         if (legal.from == move.from && legal.to == move.to) {
-            Board next = board;
-            next.cells_[move.to.row][move.to.col] = board.at(move.from);
-            next.cells_[move.from.row][move.from.col].reset();
-            return next;
+            return applyLegalMove(board, move);
         }
     }
     return std::nullopt;

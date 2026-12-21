@@ -21,6 +21,7 @@ class Board {
     bool place(Position pos, Piece piece);
 
   private:
+    friend Board applyLegalMove(const Board &, Move);
     friend std::optional<Board> applyMove(const Board &, Color, int, Move);
 
     using Row = std::array<std::optional<Piece>, boardSize>;
