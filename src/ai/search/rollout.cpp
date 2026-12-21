@@ -3,11 +3,12 @@
 #include "core/rules.h"
 namespace einstein {
 std::optional<Color> randomRollout(Board board, Color turn, std::mt19937 &rng,
-                                   const SearchLimits &limits) {
+                                   const SearchLimits &limits, std::optional<int> firstRoll) {
     while (true) {
         if (limits.expired())
             return std::nullopt;
-        const int dice = rollDice(rng);
+        const int dice = firstRoll ? *firstRoll : rollDice(rng);
+        firstRoll.reset();
         const auto moves = legalMoves(board, turn, dice);
         std::uniform_int_distribution<std::size_t> index(0, moves.size() - 1);
         board = applyMove(board, turn, dice, moves[index(rng)]).value();

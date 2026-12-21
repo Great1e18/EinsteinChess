@@ -4,8 +4,9 @@
 #include "core/board.h"
 #include <random>
 namespace einstein {
-// Starts before rolling. An interrupted simulation has no winner.
+// Optionally reuse a sampled first roll. An interrupted simulation has no winner.
 std::optional<Color> randomRollout(Board board, Color turn, std::mt19937 &rng,
-                                   const SearchLimits &limits);
+                                   const SearchLimits &limits,
+                                   std::optional<int> firstRoll = std::nullopt);
 } // namespace einstein
 #endif

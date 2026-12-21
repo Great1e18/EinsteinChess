@@ -26,6 +26,7 @@ add_library(einstein_ai
     src/ai/search/greedy.cpp
     src/ai/search/expectiminimax.cpp
     src/ai/search/monte_carlo.cpp
+    src/ai/search/mcts.cpp
     src/ai/search/rollout.cpp
     src/ai/strategies/expectiminimax_strategy.cpp
     src/ai/strategies/monte_carlo_strategy.cpp
@@ -66,6 +67,7 @@ if(BUILD_TESTING)
     add_einstein_test(random_strategy einstein_ai)
     add_einstein_test(greedy_strategy einstein_ai)
     add_einstein_test(search einstein_ai)
+    add_einstein_test(mcts einstein_ai)
     add_einstein_test(game einstein_game)
     add_einstein_test(arena einstein_arena)
     add_einstein_test(cli einstein_cli)
