@@ -70,10 +70,10 @@ std::optional<double> Statistics::standardError() const {
 
 Statistics runMatchup(const StrategySpec &a, const StrategySpec &b, Config config,
                       const PairSink &sink) {
-    if (!config.pairs)
+    if (config.firstPair >= config.pairs)
         throw std::invalid_argument("Expected at least one pair");
     Statistics stats;
-    for (std::uint32_t id = 0; id < config.pairs; ++id) {
+    for (std::uint32_t id = config.firstPair; id < config.pairs; ++id) {
         std::seed_seq sequence{config.seed, id};
         std::array<std::uint32_t, 4> seeds{};
         sequence.generate(seeds.begin(), seeds.end());

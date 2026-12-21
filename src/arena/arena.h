@@ -14,6 +14,7 @@ struct Config {
     std::uint32_t pairs = 1000;
     std::uint32_t seed = 42;
     TimeControl time{};
+    std::uint32_t firstPair = 0;
 };
 
 struct PairResult {

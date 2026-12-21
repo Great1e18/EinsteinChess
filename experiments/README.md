@@ -31,3 +31,7 @@ python3 tools/run_benchmark.py experiments/benchmarks/search/v1.json --smoke
 ```
 
 使用[固定样本](positions/README.md)，每个进程先预热一次。完整配置执行三轮，交替正反顺序。--exe 可指定可执行文件。--smoke 仅一轮，限时项缩到 2 ms，输出进入系统临时目录。完整运行保存在配置旁 runs 下。summary.csv 按组汇总各局面各轮次的中位数和第 95 百分位数，原始 CSV 以轮次和执行顺序编号。完整深度为零也可能表示只有一步可走。详细指标见[估值](benchmarks/evaluation/README.md)和[搜索](benchmarks/search/README.md)。
+
+## 中断与续跑
+
+对战每完成一对就刷新 CSV，终端显示当前组合的进度和预计剩余秒数。确认原进程退出后，在原命令后加 `--resume 运行目录`。脚本核对配置、平台、程序摘要和连续配对编号，备份首次截断的 CSV 后丢弃未完成的一对。原始元数据保留，续跑记录追加到 resumes.jsonl。仅在确认重新构建未改变棋规、策略或计时方式时使用 `--allow-rebuild`。日志分段统计，最终以全量 summary.csv 为准。独立性能基准不使用此断点机制。

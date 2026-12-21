@@ -15,9 +15,9 @@ using namespace einstein;
 using namespace einstein::arena;
 
 void usage() {
-    std::cout
-        << "einstein-arena --a NAME --b NAME [--pairs 1000] [--progress] [--seed 42] [--csv FILE] "
-           "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
+    std::cout << "einstein-arena --a NAME --b NAME [--pairs 1000] [--progress] [--resume-from N] "
+                 "[--seed 42] [--csv FILE] "
+                 "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
     for (const auto &strategy : strategies())
         std::cout << ' ' << strategy.name;
     std::cout << '\n';
@@ -139,6 +139,8 @@ int run(int argc, char **argv) {
                 throw std::invalid_argument("Expected positive time limit");
         } else if (key == "--reserve-ms")
             reserve = number(value);
+        else if (key == "--resume-from")
+            config.firstPair = number(value);
         else if (key == "--pairs")
             config.pairs = number(value);
         else if (key == "--seed")
@@ -148,7 +150,7 @@ int run(int argc, char **argv) {
         else
             throw std::invalid_argument("Invalid option: " + key);
     }
-    if (nameA.empty() || nameB.empty() || !config.pairs)
+    if (nameA.empty() || nameB.empty() || config.firstPair >= config.pairs)
         throw std::invalid_argument("Specify --a and --b and a positive pair count");
     const bool timed = config.time.limit.count() > 0;
     if (reserve && *reserve >= config.time.limit.count())
@@ -162,15 +164,20 @@ int run(int argc, char **argv) {
     const auto start = std::chrono::steady_clock::now();
     PairSink sink;
     if (!path.empty()) {
-        if (std::filesystem::exists(path))
+        if (!config.firstPair && std::filesystem::exists(path))
             throw std::runtime_error("File already exists: " + path);
-        csv.open(path);
+        if (config.firstPair && !std::filesystem::exists(path))
+            throw std::runtime_error("Missing resume file");
+        csv.open(path, config.firstPair ? std::ios::app : std::ios::out);
         if (!csv)
             throw std::runtime_error("Cannot open " + path);
         csv.exceptions(std::ios::failbit | std::ios::badbit);
-        csv << "seed,pair_id,a,b,a_color,red,blue,winner_color,winner_slot,plies,reason,red_layout,"
-               "blue_layout,dice_seed,a_seed,b_seed,time_ms,reserve_us,red_calls,red_ns,red_max_ns,"
-               "blue_calls,blue_ns,blue_max_ns\n";
+        if (!config.firstPair)
+            csv << "seed,pair_id,a,b,a_color,red,blue,winner_color,winner_slot,plies,reason,red_"
+                   "layout,"
+                   "blue_layout,dice_seed,a_seed,b_seed,time_ms,reserve_us,red_calls,red_ns,red_"
+                   "max_ns,"
+                   "blue_calls,blue_ns,blue_max_ns\n";
         csv.flush();
     }
     if (progress || csv.is_open()) {
@@ -185,7 +192,7 @@ int run(int argc, char **argv) {
                     std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
                 std::cerr << nameA << " vs " << nameB << "  " << done << "/" << config.pairs
                           << " pairs, ETA " << std::fixed << std::setprecision(0)
-                          << seconds * (config.pairs - done) / done << " s\n";
+                          << seconds * (config.pairs - done) / (done - config.firstPair) << " s\n";
             }
         };
     }
