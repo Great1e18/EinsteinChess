@@ -10,6 +10,7 @@ SOURCES = [
     "src/ai/evaluation/material_distance.cpp",
     "src/ai/search/expectiminimax.cpp",
     "src/ai/strategies/expectiminimax_strategy.cpp",
+    "src/botzone/protocol.cpp",
     "apps/botzone/main.cpp",
 ]
 

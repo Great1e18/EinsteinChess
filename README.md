@@ -76,8 +76,10 @@ g++ -std=c++17 -O2 dist/bot.cpp -ljsoncpp -o dist/bot
 python3 tests/test_botzone.py ./dist/bot
 ```
 
-当前只验证一套组合。入口使用固定布局编码 0、material 估值、最多三层 EMM，进程进入 main 后的搜索截止时间设为 900 毫秒。修改 apps/botzone/main.cpp 和脚本中的 SOURCES 后重新生成。该配置用于验证打包和协议，尚未在线评测。
+当前只验证一套组合。入口使用固定布局编码 0、material 估值、最多三层 EMM，进程进入 main 后的搜索截止时间设为 950 毫秒（本地一秒预算预留 50 毫秒，包含读入与解析用时）。修改 apps/botzone/main.cpp 和脚本中的 SOURCES 后重新生成。该配置用于验证打包和协议，尚未在线评测。
 
 课程原始资料仅保存在本地 `references/`，不随仓库分发。
 
 策略短名继续可用。CLI 和 Arena 也接受 `greedy:material`、`emm:material:depth=3`、`mc:samples=60`。估值器可选 material 或 linear。后者使用 12 个手设权重，综合棋子数、距离、骰点对应的选子和吃子机会、到角威胁及先行优势。例如 `greedy:linear` 和 `emm:linear:depth=3`。
+
+JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev 后运行 `cmake -S . -B build/linux-release -DCMAKE_BUILD_TYPE=Release -DEINSTEIN_BOTZONE=ON`，再构建并运行 CTest。协议层返回布阵请求或 State，输出单行 JSON，入口负责选择策略并刷新标准输出。

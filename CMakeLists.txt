@@ -75,3 +75,15 @@ target_link_libraries(einstein-benchmark PRIVATE einstein_ai)
 
 add_executable(einstein-positions apps/positions/main.cpp)
 target_link_libraries(einstein-positions PRIVATE einstein_core)
+
+option(EINSTEIN_BOTZONE "Build the JsonCpp Botzone adapter" OFF)
+if(EINSTEIN_BOTZONE)
+    find_package(jsoncpp CONFIG REQUIRED)
+    add_executable(einstein-botzone apps/botzone/main.cpp src/botzone/protocol.cpp)
+    target_link_libraries(einstein-botzone PRIVATE einstein_ai JsonCpp::JsonCpp)
+    if(BUILD_TESTING)
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_test(NAME botzone COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_botzone.py $<TARGET_FILE:einstein-botzone>)
+    endif()
+endif()
