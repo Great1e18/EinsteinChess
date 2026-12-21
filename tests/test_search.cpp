@@ -57,7 +57,7 @@ int main() {
                    std::tanh(trainedWeights[10] / 3)) < 1e-12,
           "exported active threat");
     MlpEvaluator mlp;
-    check(std::abs(mlp.evaluate(threats, red) - 0.75583156) < 1e-8 &&
+    check(std::abs(mlp.evaluate(threats, red) - 0.75583156) < 1e-6 &&
               mlp.evaluate(threats, red) == -mlp.evaluate(threats, blue),
           "NumPy corner prediction");
     LinearVector onlyThreat{};

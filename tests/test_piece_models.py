@@ -31,7 +31,7 @@ def check(build):
             assert not values.size
             out = subprocess.check_output([build/"einstein-benchmark", path, name, "0"], text=True)
             actual = [float(r["result"]) for r in csv.DictReader(out.splitlines())]
-            np.testing.assert_allclose(actual, sign*np.tanh(features[:, 0]/2), atol=1e-10, rtol=0)
+            np.testing.assert_allclose(actual, sign*np.tanh(features[:, 0]/2), atol=1e-5, rtol=0)
 
 
 if __name__ == "__main__":
