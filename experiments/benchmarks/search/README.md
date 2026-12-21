@@ -15,3 +15,7 @@ v1.json 比较固定三层与一秒搜索。无预留，超出预算仅作计时
 | ordered | 324045 | 945023 | 12371 |
 
 cutoffs 仅计跳过至少一个剩余骰点的机会节点。score 是红方视角的完整根评分，未完成任何层时用 0 占位。固定深度没有上一层提示，此处只衡量静态排序。节点数不能替代耗时或胜率。旧版一秒基准 20261221T090702002716Z 中断，未用于结论。
+
+## UCT 快速检查
+
+运行 `build/macos-release/einstein-benchmark experiments/positions/v1.csv mcts500 0`。iterations 统计完成根回传的次数，rollouts 只统计随机模拟至终局的次数，树内直接终局不增加 rollouts。nodes 为创建的决策节点数，不能与 EMM 的调用次数直接比较。直接获胜或走法唯一时跳过搜索。历史 v1.json 保持不变。

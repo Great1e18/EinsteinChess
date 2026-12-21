@@ -24,7 +24,7 @@ def summarize(rows, output):
         writer = csv.writer(stream)
         writer.writerow(["strategy", "budget_ms", "group", "samples", "median_us",
                          "p95_us", "depth_counts", "median_nodes", "median_rollouts",
-                         "max_us", "over_budget"])
+                         "max_us", "over_budget", "median_iterations"])
         for key, samples in groups.items():
             times = sorted(float(r["us"]) for r in samples)
             depths = Counter(r["depth"] for r in samples)
@@ -33,7 +33,8 @@ def summarize(rows, output):
                              times[math.ceil(.95 * len(times))-1], json.dumps(depths),
                              statistics.median(int(r["nodes"]) for r in samples),
                              statistics.median(int(r["rollouts"]) for r in samples),
-                             times[-1], sum(t > limit for t in times) if limit else ""])
+                             times[-1], sum(t > limit for t in times) if limit else "",
+                             statistics.median(int(r["iterations"]) for r in samples)])
 
 
 def main():

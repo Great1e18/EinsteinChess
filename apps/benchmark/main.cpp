@@ -62,7 +62,8 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
                   << stats.completedDepth << ',' << stats.nodes << ',' << stats.evaluations << ','
                   << (seconds ? stats.nodes / seconds : 0) << ',' << stats.rollouts << ','
                   << checksum / count << ',' << stats.cutoffs << ',' << std::setprecision(17)
-                  << stats.rootScore.value_or(0) << std::setprecision(6) << '\n';
+                  << stats.rootScore.value_or(0) << std::setprecision(6) << ',' << stats.iterations
+                  << '\n';
 }
 } // namespace
 
@@ -77,7 +78,7 @@ int main(int argc, char **argv) try {
     if (ms < 0)
         throw std::invalid_argument("Negative budget");
     std::cout << "id,group,strategy,budget_ms,us,depth,nodes,evaluations,nps,rollouts,result,"
-                 "cutoffs,score\n";
+                 "cutoffs,score,iterations\n";
     int id = 0;
     while (std::getline(input, line)) {
         if (!line.empty() && line.back() == '\r')
