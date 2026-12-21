@@ -1,3 +1,4 @@
+#include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
 #include "ai/factory.h"
 #include "ai/search/expectiminimax.h"
@@ -32,6 +33,15 @@ int main() {
     constexpr auto red = Color::Red, blue = Color::Blue;
     check(!SearchLimits{}.expired(), "unlimited budget");
     check(SearchLimits{SearchLimits::Clock::time_point::min()}.expired(), "expired budget");
+    LinearEvaluator linear;
+    Board threats;
+    check(threats.place({3, 3}, {red, 1}) && threats.place({1, 1}, {blue, 6}), "threats setup");
+    check(linear.evaluate(threats, red) > 0 &&
+              linear.evaluate(threats, red) == -linear.evaluate(threats, blue),
+          "symmetric corner threats");
+    for (auto name : {"greedy:linear", "emm:linear:depth=2"})
+        check(strategyNamed(name).create(42)->chooseMove({threats, red, 1})->to == Position{4, 4},
+              "linear win");
     Board board;
     check(board.place({0, 0}, {red, 1}) && board.place({3, 3}, {blue, 1}) &&
               board.place({4, 4}, {blue, 2}),

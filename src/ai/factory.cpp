@@ -1,4 +1,5 @@
 #include "ai/factory.h"
+#include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
 #include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
@@ -25,6 +26,8 @@ int positive(const std::string &option, const std::string &prefix) {
 
 using EvaluationFactory = std::unique_ptr<Evaluator> (*)();
 EvaluationFactory evaluatorNamed(const std::string &name) {
+    if (name == "linear")
+        return []() -> std::unique_ptr<Evaluator> { return std::make_unique<LinearEvaluator>(); };
     if (name == "material")
         return []() -> std::unique_ptr<Evaluator> {
             return std::make_unique<MaterialDistanceEvaluator>();

@@ -80,4 +80,4 @@ python3 tests/test_botzone.py ./dist/bot
 
 课程原始资料仅保存在本地 `references/`，不随仓库分发。
 
-策略短名继续可用。CLI 和 Arena 也接受 `greedy:material`、`emm:material:depth=3`、`mc:samples=60`。目前 material 是唯一已实现的估值器。
+策略短名继续可用。CLI 和 Arena 也接受 `greedy:material`、`emm:material:depth=3`、`mc:samples=60`。估值器可选 material 或 linear。后者使用 12 个手设权重，综合棋子数、距离、骰点对应的选子和吃子机会、到角威胁及先行优势。例如 `greedy:linear` 和 `emm:linear:depth=3`。
