@@ -77,7 +77,7 @@ g++ -std=c++17 -O2 dist/bot.cpp -ljsoncpp -o dist/bot
 python3 tests/test_botzone.py ./dist/bot
 ```
 
-当前只验证一套组合。入口使用固定布局编码 0、material 估值、最多三层 EMM，进程进入 main 后的搜索截止时间设为 950 毫秒（本地一秒预算预留 50 毫秒，包含读入与解析用时）。修改 apps/botzone/main.cpp 和脚本中的 SOURCES 后重新生成。该配置用于验证打包和协议，尚未在线评测。
+提交入口使用固定布局编码 0、hybrid 价值网络、Star1 剪枝与走法排序的迭代加深 EMM，进程进入 main 后的搜索截止时间设为 950 毫秒（本地一秒预算预留 50 毫秒，包含读入与解析用时）。修改 apps/botzone/main.cpp 和脚本中的 SOURCES 后重新生成。
 
 课程原始资料仅保存在本地 `references/`，不随仓库分发。
 

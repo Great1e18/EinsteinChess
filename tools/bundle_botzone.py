@@ -7,9 +7,10 @@ SOURCES = [
     "src/core/board.cpp",
     "src/core/rules.cpp",
     "src/ai/evaluation/evaluator.cpp",
-    "src/ai/evaluation/material_distance.cpp",
+    "src/ai/evaluation/linear.cpp",
+    "src/ai/features/pieces.cpp",
+    "src/ai/evaluation/mlp.cpp",
     "src/ai/search/expectiminimax.cpp",
-    "src/ai/strategies/expectiminimax_strategy.cpp",
     "src/botzone/protocol.cpp",
     "apps/botzone/main.cpp",
 ]
@@ -23,7 +24,10 @@ def expand(path, seen):
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         match = re.fullmatch(r'\s*#include "([^"]+)"\s*', line)
         if match and match[1] != "jsoncpp/json.h":
-            yield from expand(ROOT / "src" / match[1], seen)
+            target = path.parent / match[1]
+            if not target.exists():
+                target = ROOT / "src" / match[1]
+            yield from expand(target, seen)
         else:
             yield line
     yield "\n"

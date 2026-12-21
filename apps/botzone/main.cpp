@@ -1,7 +1,10 @@
-#include "ai/strategies/expectiminimax_strategy.h"
+#include "ai/evaluation/mlp.h"
+#include "ai/features/pieces.h"
+#include "ai/search/expectiminimax.h"
 #include "botzone/protocol.h"
 #include <chrono>
 #include <iostream>
+#include <limits>
 
 using namespace einstein;
 
@@ -16,8 +19,9 @@ int main() {
     if (!request)
         return 1;
     if (auto state = std::get_if<State>(&*request)) {
-        ExpectiminimaxStrategy strategy(3);
-        auto move = strategy.chooseMove(*state, limits);
+        PieceEvaluator evaluator(Encoding::Hybrid);
+        auto move = expectiminimaxSearch(*state, evaluator, std::numeric_limits<int>::max(),
+                                         limits, SearchMode::OrderedStar1);
         if (!move)
             return 1;
         std::cout << botzone::moveResponse(*move);
