@@ -87,3 +87,6 @@ if(EINSTEIN_BOTZONE)
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_botzone.py $<TARGET_FILE:einstein-botzone>)
     endif()
 endif()
+
+add_executable(einstein-dataset apps/dataset/main.cpp)
+target_link_libraries(einstein-dataset PRIVATE einstein_game einstein_ai)

@@ -16,3 +16,4 @@
 .DS_Store
 /experiments/**/runs/
 __pycache__/
+/training/runs/
