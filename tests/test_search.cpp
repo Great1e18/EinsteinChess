@@ -3,6 +3,7 @@
 #include "ai/evaluation/mlp.h"
 #include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
+#include "ai/features/pieces.h"
 #include "ai/search/expectiminimax.h"
 #include "ai/search/greedy.h"
 #include "ai/search/monte_carlo.h"
@@ -36,6 +37,16 @@ int main() {
     constexpr auto red = Color::Red, blue = Color::Blue;
     check(!SearchLimits{}.expired(), "unlimited budget");
     check(SearchLimits{SearchLimits::Clock::time_point::min()}.expired(), "expired budget");
+    Board pieces;
+    check(pieces.place({0, 0}, {red, 1}) && pieces.place({2, 3}, {red, 3}) &&
+              pieces.place({1, 0}, {red, 6}) && pieces.place({4, 4}, {blue, 2}),
+          "piece setup");
+    auto x = encodePieces(pieces, red, Encoding::Hybrid);
+    check(x[0] == 1 && x[5] == 0 && x[3] == 2. / 6 && x[13] == 4. / 6 && x[28] == .5 &&
+              x[14] == .5 && x[38] == 1,
+          "selection and distance");
+    auto y = encodePieces(pieces, blue, Encoding::Coordinates);
+    check(y[3] == 1 && y[4] == 0 && y[5] == 0 && y[25] == .5 && y[26] == .25, "blue rotation");
     LinearEvaluator linear;
     Board threats;
     check(threats.place({3, 3}, {red, 1}) && threats.place({1, 1}, {blue, 6}), "threats setup");
