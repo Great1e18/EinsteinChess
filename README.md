@@ -83,3 +83,5 @@ python3 tests/test_botzone.py ./dist/bot
 策略短名继续可用。CLI 和 Arena 也接受 `greedy:material`、`emm:material:depth=3`、`mc:samples=60`。估值器可选 material 或 linear。后者使用 12 个手设权重，综合棋子数、距离、骰点对应的选子和吃子机会、到角威胁及先行优势。例如 `greedy:linear` 和 `emm:linear:depth=3`。
 
 JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev 后运行 `cmake -S . -B build/linux-release -DCMAKE_BUILD_TYPE=Release -DEINSTEIN_BOTZONE=ON`，再构建并运行 CTest。协议层返回布阵请求或 State，输出单行 JSON，入口负责选择策略并刷新标准输出。
+
+在 Ubuntu 上运行 `python3 tools/measure_botzone.py build/linux-release/einstein-botzone`，对固定的 100 个局面各启动一次进程，测量从创建进程到读回输出并退出的墙钟时间。使用简短历史，只作本地诊断，不代表平台计时。脚本不保存原始输出。
