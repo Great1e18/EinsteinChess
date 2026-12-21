@@ -7,6 +7,7 @@ import json
 import platform
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 from analyze_results import analyze
@@ -22,15 +23,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("config", type=Path)
     parser.add_argument("--arena", type=Path, default=ROOT/"build/macos-release/einstein-arena")
+    parser.add_argument("--smoke", action="store_true", help="one pair per matchup in temporary storage")
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text())
+    if args.smoke:
+        cfg.update(pairs=1, time_ms=10, reserve_ms=1, smoke=True)
     players = cfg["strategies"]
     if (not re.fullmatch(r"[\w-]+", cfg["name"]) or len(players)<2 or
             len(set(players)) != len(players) or not isinstance(players, list)):
         parser.error("Use a short name and at least two distinct strategies")
     exe = args.arena.resolve(strict=True)
     now = datetime.datetime.now(datetime.timezone.utc)
-    folder = ROOT/"experiments/runs"/(cfg["name"]+"-"+now.strftime("%Y%m%dT%H%M%S%fZ"))
+    base = Path(tempfile.mkdtemp(prefix="einstein-")) if args.smoke else args.config.resolve().parent / "runs"
+    folder = base / (cfg["name"]+"-"+now.strftime("%Y%m%dT%H%M%S%fZ"))
     folder.mkdir(parents=True)
     (folder/"matches").mkdir()
     (folder/"logs").mkdir()
@@ -56,6 +61,7 @@ def main():
         with (folder/"logs"/f"{i:03}.log").open("w") as log:
             subprocess.run(cmd,stdout=log,check=True)
     analyze(folder)
+    (folder / "COMPLETE").touch()
 
 
 if __name__ == "__main__":

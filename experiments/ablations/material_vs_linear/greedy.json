@@ -1,0 +1,10 @@
+{
+  "name": "greedy",
+  "strategies": [
+    "greedy:linear",
+    "greedy:material"
+  ],
+  "pairs": 50,
+  "seed": 1601,
+  "time_ms": null
+}

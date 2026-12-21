@@ -1,0 +1,11 @@
+{
+  "name": "equal_time",
+  "strategies": [
+    "emm:linear",
+    "emm:material"
+  ],
+  "pairs": 50,
+  "seed": 1601,
+  "time_ms": 1000,
+  "reserve_ms": 50
+}
