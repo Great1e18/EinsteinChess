@@ -1,14 +1,20 @@
 # 实验索引
 
-先读 [统一协议](protocol.md)。每个研究问题独占一个目录，在其中保存 README.md、配置和完成后的 report.md。原始数据放在同目录的 runs 下，Git 忽略，重要数据需单独备份。报告记录运行目录、提交号、问题、控制变量、结果和局限。
+日常开发只跑固定深度回归。需要比较棋力时再按[协议](protocol.md)安排对战。当前没有一秒正式排名。
 
-- positions 存放跨版本复用的固定局面。
-- benchmarks 测量估值与搜索开销。
-- ablations 比较单项改动。
-- tournaments 进行统一时限下的多策略评测。
-- [早期实验](archive/preliminary/README.md) 只保留历史证据。
+| 想回答的问题 | 入口 | 适用范围 |
+|---|---|---|
+| 剪枝能否保持结果、减少多少工作量 | [搜索检查](benchmarks/search/README.md) | 当前固定深度对照 |
+| 模型怎么训练、预测效果如何 | [训练记录](../training/README.md) | 固定训练数据和权重 |
+| 手设 Linear 的特征提取优化有效吗 | [成本报告](benchmarks/evaluation/report.md) | 旧版实现的前后对照，不能当作当前耗时 |
+| 旧版手设 Linear 在一秒内更强吗 | [配对初筛](ablations/material_vs_linear/report.md) | 结论未定，不含 trained 或 Star1 |
+| 怎样组织多策略比赛 | [初筛配置](tournaments/v1/README.md) | 尚未执行，参赛名单需按研究问题更新 |
 
-单元测试在 tests，临时试跑使用系统临时目录。当前尚无一秒正式排名。
+## 保留原则
+
+保留[固定输入](positions/README.md)、配置、关键报告与版本号。新实现只有通过同一套检查才能沿用等价性结论。模型、搜索或计时改变后，重新评测受影响的指标。旧记录仍能解释当时的取舍，不能跨版本拼成胜率或排名。
+
+原始输出留在问题目录的 runs，不进 Git。重要数据另行备份。只把 COMPLETE 标记的对战视为完整，性能基准检查 summary.csv 和预期轮数。临时试跑不作证据。[早期材料](archive/preliminary/README.md) 仅供追溯。
 
 ## 对战入口
 
@@ -19,9 +25,6 @@ python3 tools/run_experiment.py experiments/ablations/material_vs_linear/equal_t
 ```
 
 --smoke 每组只跑一对，临时改为 10 ms，结果进入系统临时目录。去掉该参数运行原配置，结果写到配置旁的 runs/名称-UTC时间。仅 COMPLETE 标记的目录表示全部完成。可用 `python3 tools/analyze_results.py 运行目录` 重建汇总。summary.csv 中比例为 0 到 1，matrix.csv 按行读取胜率。
-
-- [估值消融](ablations/material_vs_linear/README.md)
-- [一秒初筛](tournaments/v1/README.md)
 
 ## 性能入口
 
