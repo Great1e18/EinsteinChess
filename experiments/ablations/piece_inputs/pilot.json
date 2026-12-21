@@ -1,0 +1,8 @@
+{
+  "name": "pilot",
+  "strategies": ["ordered:hybrid", "ordered:mlp"],
+  "pairs": 30,
+  "seed": 74002,
+  "time_ms": 20,
+  "reserve_ms": 2
+}
