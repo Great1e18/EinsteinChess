@@ -1,6 +1,6 @@
 #include "ai/search/monte_carlo.h"
 
-#include "core/random.h"
+#include "ai/search/rollout.h"
 #include "core/rules.h"
 
 #include <algorithm>
@@ -8,28 +8,6 @@
 #include <vector>
 
 namespace einstein {
-namespace {
-
-std::optional<Color> rollout(Board board, Color turn, std::mt19937 &rng,
-                             const SearchLimits &limits) {
-    while (true) {
-        if (limits.expired())
-            return std::nullopt;
-        const int dice = rollDice(rng);
-        const auto moves = legalMoves(board, turn, dice);
-        std::uniform_int_distribution<std::size_t> index(0, moves.size() - 1);
-        board = applyMove(board, turn, dice, moves[index(rng)]).value();
-        if (auto result = winner(board)) {
-            if (limits.stats)
-                ++limits.stats->rollouts;
-            return *result;
-        }
-        turn = turn == Color::Red ? Color::Blue : Color::Red;
-    }
-}
-
-} // namespace
-
 std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std::mt19937 &rng,
                                      const SearchLimits &limits) {
     if (samplesPerMove < 1)
@@ -55,7 +33,7 @@ std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std
         // Only publish a result after every candidate has had an equal number of trials.
         for (int round = 0; round < samplesPerMove; ++round) {
             for (std::size_t i = 0; i < moves.size(); ++i) {
-                auto result = rollout(children[i], opponent, rng, limits);
+                auto result = randomRollout(children[i], opponent, rng, limits);
                 if (!result || limits.expired())
                     return best;
                 wins[i] += *result == state.turn;
@@ -73,7 +51,7 @@ std::optional<Move> monteCarloSearch(const State &state, int samplesPerMove, std
             return move;
         int wins = 0;
         for (int i = 0; i < samplesPerMove; ++i) {
-            wins += rollout(next, opponent, rng, limits) == state.turn;
+            wins += randomRollout(next, opponent, rng, limits) == state.turn;
         }
         if (wins > bestWins) {
             bestWins = wins;

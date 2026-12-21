@@ -26,6 +26,7 @@ add_library(einstein_ai
     src/ai/search/greedy.cpp
     src/ai/search/expectiminimax.cpp
     src/ai/search/monte_carlo.cpp
+    src/ai/search/rollout.cpp
     src/ai/strategies/expectiminimax_strategy.cpp
     src/ai/strategies/monte_carlo_strategy.cpp
     src/ai/strategies/rule_strategy.cpp
