@@ -22,6 +22,7 @@ add_library(einstein_ai
     src/ai/factory.cpp
     src/ai/evaluation/evaluator.cpp
     src/ai/evaluation/linear.cpp
+    src/ai/evaluation/mlp.cpp
     src/ai/evaluation/material_distance.cpp
     src/ai/search/greedy.cpp
     src/ai/search/expectiminimax.cpp

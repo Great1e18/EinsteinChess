@@ -1,5 +1,6 @@
 #include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
+#include "ai/evaluation/mlp.h"
 #include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
 #include "ai/search/expectiminimax.h"
@@ -44,6 +45,10 @@ int main() {
     check(std::abs(LinearEvaluator(trainedWeights).evaluate(threats, red) -
                    std::tanh(trainedWeights[10] / 3)) < 1e-12,
           "exported active threat");
+    MlpEvaluator mlp;
+    check(std::abs(mlp.evaluate(threats, red) - 0.75583156) < 1e-8 &&
+              mlp.evaluate(threats, red) == -mlp.evaluate(threats, blue),
+          "NumPy corner prediction");
     LinearVector onlyThreat{};
     onlyThreat[10] = 3;
     check(LinearEvaluator(onlyThreat).evaluate(threats, red) == std::tanh(1.0),

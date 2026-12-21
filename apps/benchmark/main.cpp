@@ -1,5 +1,6 @@
 #include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
+#include "ai/evaluation/mlp.h"
 #include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
 #include "core/rules.h"
@@ -40,9 +41,13 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
     SearchLimits limits{std::nullopt, &stats};
     LinearEvaluator linear(name == "trained" ? trainedWeights : handWeights);
     MaterialDistanceEvaluator material;
-    const Evaluator &eval =
-        (name == "trained" || name == "linear") ? static_cast<const Evaluator &>(linear) : material;
-    bool micro = name == "trained" || name == "linear" || name == "material" || name == "moves";
+    MlpEvaluator network;
+    const Evaluator &eval = name == "mlp" ? static_cast<const Evaluator &>(network)
+                            : (name == "trained" || name == "linear")
+                                ? static_cast<const Evaluator &>(linear)
+                                : material;
+    bool micro = name == "mlp" || name == "trained" || name == "linear" || name == "material" ||
+                 name == "moves";
     auto player = micro ? nullptr : strategyNamed(name, ms > 0).create(42);
     auto start = Clock::now();
     if (ms)
