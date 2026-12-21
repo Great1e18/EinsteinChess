@@ -5,6 +5,7 @@
 #include "ai/search/greedy.h"
 #include "ai/search/monte_carlo.h"
 #include "core/rules.h"
+#include <cmath>
 
 #include <stdexcept>
 
@@ -39,6 +40,11 @@ int main() {
     check(linear.evaluate(threats, red) > 0 &&
               linear.evaluate(threats, red) == -linear.evaluate(threats, blue),
           "symmetric corner threats");
+    LinearVector onlyThreat{};
+    onlyThreat[10] = 3;
+    check(LinearEvaluator(onlyThreat).evaluate(threats, red) == std::tanh(1.0),
+          "active corner threat");
+    check(LinearEvaluator(LinearVector{}).evaluate(threats, red) == 0, "zero weights");
     for (auto name : {"greedy:linear", "emm:linear:depth=2"})
         check(strategyNamed(name).create(42)->chooseMove({threats, red, 1})->to == Position{4, 4},
               "linear win");

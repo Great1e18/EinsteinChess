@@ -17,7 +17,7 @@ struct Reach {
 };
 using Team = std::array<Reach, piecesPerSide + 1>;
 
-double strength(const Team &team, bool onTurn) {
+LinearVector features(const Team &team, bool onTurn) {
     int count = 0, first = boardSize, second = boardSize, sum = 0;
     for (const auto &piece : team) {
         int d = piece.distance;
@@ -51,14 +51,22 @@ double strength(const Team &team, bool onTurn) {
         forcedSelf += forced;
         choice += options == 2;
     }
-    // Hand-set weights. wins counts corner threats only.
-    return 0.18 * count - 0.42 * first - 0.09 * second - 0.06 * sum / count +
-           (0.12 * leader + 0.23 * progress + 0.65 * wins + 0.24 * captures - 0.13 * forcedSelf +
-            0.08 * choice + (onTurn ? 1.3 * wins + 0.18 * captures : 0)) /
-               piecesPerSide;
+    constexpr double rolls = piecesPerSide;
+    return {double(count),
+            double(first),
+            double(second),
+            double(sum) / count,
+            leader / rolls,
+            progress / rolls,
+            wins / rolls,
+            captures / rolls,
+            forcedSelf / rolls,
+            choice / rolls,
+            onTurn ? wins / rolls : 0,
+            onTurn ? captures / rolls : 0};
 }
 } // namespace
-double LinearEvaluator::estimate(const Board &board, Color nextPlayer) const {
+LinearVector linearFeatures(const Board &board, Color nextPlayer) {
     Team red{}, blue{};
     for (int row = 0; row < boardSize; ++row) {
         for (int col = 0; col < boardSize; ++col) {
@@ -77,7 +85,20 @@ double LinearEvaluator::estimate(const Board &board, Color nextPlayer) const {
             });
         }
     }
-    return std::tanh(
-        (strength(red, nextPlayer == Color::Red) - strength(blue, nextPlayer == Color::Blue)) / 3);
+    auto result = features(red, nextPlayer == Color::Red);
+    const auto other = features(blue, nextPlayer == Color::Blue);
+    for (std::size_t i = 0; i < result.size(); ++i)
+        result[i] -= other[i];
+    return result;
+}
+
+double LinearEvaluator::estimate(const Board &board, Color nextPlayer) const {
+    const auto x = linearFeatures(board, nextPlayer);
+    double score = 0;
+    for (std::size_t i = 0; i < x.size(); ++i)
+        score += x[i] * weights_[i];
+    // Even a saturated nonterminal estimate must rank below a proven win.
+    const double bound = std::nextafter(1.0, 0.0);
+    return std::clamp(std::tanh(score / 3), -bound, bound);
 }
 } // namespace einstein
