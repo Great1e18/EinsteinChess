@@ -10,6 +10,7 @@
 | 旧版手设 Linear 在一秒内更强吗 | [配对初筛](ablations/material_vs_linear/report.md) | 结论未定，不含 trained 或 Star1 |
 | 怎样组织多策略比赛 | [初筛配置](tournaments/v1/README.md) | 尚未执行，参赛名单需按研究问题更新 |
 
+[五策略短时初筛](tournaments/v2/report.md) 比较两种搜索、两种训练估值和随机模拟，仅代表 20 ms 条件。
 ## 保留原则
 
 保留[固定输入](positions/README.md)、配置、关键报告与版本号。新实现只有通过同一套检查才能沿用等价性结论。模型、搜索或计时改变后，重新评测受影响的指标。旧记录仍能解释当时的取舍，不能跨版本拼成胜率或排名。
