@@ -85,3 +85,7 @@ python3 tests/test_botzone.py ./dist/bot
 JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev 后运行 `cmake -S . -B build/linux-release -DCMAKE_BUILD_TYPE=Release -DEINSTEIN_BOTZONE=ON`，再构建并运行 CTest。协议层返回布阵请求或 State，输出单行 JSON，入口负责选择策略并刷新标准输出。
 
 在 Ubuntu 上运行 `python3 tools/measure_botzone.py build/linux-release/einstein-botzone`，对固定的 100 个局面各启动一次进程，测量从创建进程到读回输出并退出的墙钟时间。使用简短历史，只作本地诊断，不代表平台计时。脚本不保存原始输出。
+
+## Linear 训练
+
+[训练步骤和首次结果](training/README.md)。保留手设的 `linear`，用 `trained` 选择训练权重。例如 `./build/macos-release/einstein-arena --a emm:trained:depth=2 --b emm:linear:depth=2 --pairs 5`。普通构建不需要 NumPy。

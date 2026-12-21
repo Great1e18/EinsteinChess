@@ -1,5 +1,6 @@
 #include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
+#include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
 #include "ai/search/expectiminimax.h"
 #include "ai/search/greedy.h"
@@ -40,12 +41,16 @@ int main() {
     check(linear.evaluate(threats, red) > 0 &&
               linear.evaluate(threats, red) == -linear.evaluate(threats, blue),
           "symmetric corner threats");
+    check(std::abs(LinearEvaluator(trainedWeights).evaluate(threats, red) -
+                   std::tanh(trainedWeights[10] / 3)) < 1e-12,
+          "exported active threat");
     LinearVector onlyThreat{};
     onlyThreat[10] = 3;
     check(LinearEvaluator(onlyThreat).evaluate(threats, red) == std::tanh(1.0),
           "active corner threat");
     check(LinearEvaluator(LinearVector{}).evaluate(threats, red) == 0, "zero weights");
-    for (auto name : {"greedy:linear", "emm:linear:depth=2"})
+    for (auto name :
+         {"greedy:linear", "emm:linear:depth=2", "greedy:trained", "emm:trained:depth=2"})
         check(strategyNamed(name).create(42)->chooseMove({threats, red, 1})->to == Position{4, 4},
               "linear win");
     Board board;
