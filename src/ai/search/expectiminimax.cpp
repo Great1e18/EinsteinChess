@@ -14,9 +14,16 @@ struct Decision {
     double score;
 };
 
+struct Window {
+    double alpha = -1, beta = 1;
+};
+// Widen instead of pruning a near tie after floating-point summation.
+constexpr double margin = 1e-12;
+
 // Decision node with known dice. All values are from Red's perspective.
 std::optional<Decision> decide(const Board &board, Color turn, int dice, int depth,
-                               const Evaluator &evaluator, const SearchLimits &limits) {
+                               const Evaluator &evaluator, const SearchLimits &limits,
+                               SearchMode mode, Window window) {
     if (limits.stats)
         ++limits.stats->nodes;
     const bool red = turn == Color::Red;
@@ -49,24 +56,59 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
                 }
             // Consecutive missing numbers share the same two neighbours.
             // Outside the surviving range they also match the nearest endpoint.
-            double previous = 0;
-            int previousRoll = 0;
-            for (int roll = 1; roll <= piecesPerSide; ++roll) {
-                const int current = std::clamp(roll, low, high);
-                if (roll == 1 ||
-                    (current != previousRoll && (alive[current] || alive[previousRoll]))) {
-                    auto child = decide(next, opponent, roll, depth - 1, evaluator, limits);
-                    if (!child)
-                        return std::nullopt;
-                    previous = child->score;
+            // Group consecutive rolls with identical choices. Each group has
+            // probability multiplicity / 6, including the two endpoints.
+            int roll = 1;
+            while (roll <= piecesPerSide) {
+                int end = roll;
+                while (end < piecesPerSide) {
+                    int left = std::clamp(end, low, high), right = std::clamp(end + 1, low, high);
+                    if (left != right && (alive[left] || alive[right]))
+                        break;
+                    ++end;
                 }
-                previousRoll = current;
-                score += previous;
+                const int weight = end - roll + 1, remaining = piecesPerSide - end;
+                Window childWindow;
+                if (mode != SearchMode::Full) {
+                    // Even if all remaining rolls score +1 (-1), the current
+                    // group must exceed alpha (stay below beta) to matter.
+                    childWindow.alpha =
+                        std::max(-1., (piecesPerSide * window.alpha - score - remaining) / weight -
+                                          2 * piecesPerSide * margin);
+                    childWindow.beta =
+                        std::min(1., (piecesPerSide * window.beta - score + remaining) / weight +
+                                         2 * piecesPerSide * margin);
+                }
+                auto child =
+                    decide(next, opponent, roll, depth - 1, evaluator, limits, mode, childWindow);
+                if (!child)
+                    return std::nullopt;
+                for (; roll <= end; ++roll)
+                    score += child->score;
+                if (mode != SearchMode::Full) {
+                    const double upper = (score + remaining) / piecesPerSide;
+                    const double lower = (score - remaining) / piecesPerSide;
+                    if (upper < window.alpha - margin || lower > window.beta + margin) {
+                        if (limits.stats && remaining)
+                            ++limits.stats->cutoffs;
+                        score =
+                            upper < window.alpha - margin ? score + remaining : score - remaining;
+                        break;
+                    }
+                }
             }
             score /= piecesPerSide;
         }
         if (!best || (red ? score > best->score : score < best->score)) {
             best = Decision{move, score};
+        }
+        if (mode != SearchMode::Full) {
+            if (red)
+                window.alpha = std::max(window.alpha, best->score);
+            else
+                window.beta = std::min(window.beta, best->score);
+            if (window.alpha > window.beta + margin)
+                break;
         }
     }
     return best;
@@ -75,7 +117,7 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
 } // namespace
 
 std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &evaluator, int depth,
-                                         const SearchLimits &limits) {
+                                         const SearchLimits &limits, SearchMode mode) {
     if (depth < 1)
         throw std::invalid_argument("Depth must be positive");
     if (!state.dice)
@@ -89,12 +131,15 @@ std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &ev
     // A partial layer cannot fairly compare the root moves.
     int layer = limits.deadline ? 1 : depth;
     while (true) {
-        const auto result = decide(state.board, state.turn, *state.dice, layer, evaluator, limits);
+        const auto result =
+            decide(state.board, state.turn, *state.dice, layer, evaluator, limits, mode, {});
         if (!result || limits.expired())
             break;
         best = result->move;
-        if (limits.stats)
+        if (limits.stats) {
             limits.stats->completedDepth = layer;
+            limits.stats->rootScore = result->score;
+        }
         if (layer == depth || result->score == 1 || result->score == -1)
             break;
         ++layer;

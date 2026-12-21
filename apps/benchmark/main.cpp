@@ -5,6 +5,7 @@
 #include "core/rules.h"
 #include <algorithm>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 
@@ -60,7 +61,8 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
         std::cout << name << ',' << ms << ',' << seconds * 1e6 / count << ','
                   << stats.completedDepth << ',' << stats.nodes << ',' << stats.evaluations << ','
                   << (seconds ? stats.nodes / seconds : 0) << ',' << stats.rollouts << ','
-                  << checksum / count << '\n';
+                  << checksum / count << ',' << stats.cutoffs << ',' << std::setprecision(17)
+                  << stats.rootScore.value_or(0) << std::setprecision(6) << '\n';
 }
 } // namespace
 
@@ -74,7 +76,8 @@ int main(int argc, char **argv) try {
     int ms = std::stoi(argv[3]);
     if (ms < 0)
         throw std::invalid_argument("Negative budget");
-    std::cout << "id,group,strategy,budget_ms,us,depth,nodes,evaluations,nps,rollouts,result\n";
+    std::cout << "id,group,strategy,budget_ms,us,depth,nodes,evaluations,nps,rollouts,result,"
+                 "cutoffs,score\n";
     int id = 0;
     while (std::getline(input, line)) {
         if (!line.empty() && line.back() == '\r')

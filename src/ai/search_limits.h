@@ -7,7 +7,8 @@
 
 namespace einstein {
 struct SearchStats {
-    std::uint64_t nodes = 0, evaluations = 0, rollouts = 0;
+    std::uint64_t nodes = 0, evaluations = 0, rollouts = 0, cutoffs = 0;
+    std::optional<double> rootScore;
     int completedDepth = 0;
 };
 struct SearchLimits {

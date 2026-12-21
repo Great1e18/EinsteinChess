@@ -7,10 +7,12 @@
 
 namespace einstein {
 
+enum class SearchMode { Full, Star1 };
 // Depth counts moves, including the root move. Rolling does not consume depth.
 [[nodiscard]] std::optional<Move> expectiminimaxSearch(const State &state,
                                                        const Evaluator &evaluator, int depth,
-                                                       const SearchLimits &limits = {});
+                                                       const SearchLimits &limits = {},
+                                                       SearchMode mode = SearchMode::Full);
 
 } // namespace einstein
 

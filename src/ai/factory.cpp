@@ -50,6 +50,11 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
     if (name == "mc60")
         text = "mc:samples=60";
 
+    SearchMode mode = SearchMode::Full;
+    if (text.rfind("star1:", 0) == 0) {
+        mode = SearchMode::Star1;
+        text = "emm:" + text.substr(6);
+    }
     if (timed && text == "mc")
         text = "mc:samples=" + std::to_string(std::numeric_limits<int>::max());
     if (timed && text.rfind("emm:", 0) == 0 && text.find(':', 4) == std::string::npos)
@@ -74,8 +79,8 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
             throw std::invalid_argument("Missing depth");
         const auto make = evaluatorNamed(text.substr(4, split - 4));
         const int depth = positive(text.substr(split + 1), "depth=");
-        return {name, [make, depth](std::uint32_t) {
-                    return std::make_unique<ExpectiminimaxStrategy>(depth, make());
+        return {name, [make, depth, mode](std::uint32_t) {
+                    return std::make_unique<ExpectiminimaxStrategy>(depth, make(), mode);
                 }};
     }
     throw std::invalid_argument("Unknown strategy: " + name);
