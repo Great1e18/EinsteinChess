@@ -78,7 +78,7 @@ struct TTEntry {
 
 class TranspositionTable {
   public:
-    static constexpr std::size_t size = std::size_t{1} << 17; // 131,072 entries (~3 MB).
+    static constexpr std::size_t size = std::size_t{1} << 19; // 524,288 entries (~12 MB).
     static constexpr std::size_t mask = size - 1;
 
     TranspositionTable() : entries_(size) {}
@@ -251,7 +251,8 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
         if (depth == 1) {
             ctx.hitHorizon = true;
             if (useTT) {
-                if (const auto *entry = ctx.tt.probe(nextHash, 0)) {
+                const auto *entry = ctx.tt.probe(nextHash, 0);
+                if (entry && entry->bound == Bound::Exact) {
                     score = entry->value;
                 } else {
                     if (ctx.limits.stats)
