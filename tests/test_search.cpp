@@ -78,6 +78,14 @@ int main() {
               expectiminimaxSearch(state, eval, 2)->to,
           "completed layer");
     stats = {};
+    for (auto mode : {SearchMode::Star1, SearchMode::OrderedStar1}) {
+        check(expectiminimaxSearch(state, eval, 3, ample, mode)->to ==
+                  expectiminimaxSearch(state, eval, 3)->to,
+              "iterative choice");
+        check(expectiminimaxSearch(state, eval, 3, expired, mode)->to ==
+                  legalMoves(board, red, 1).front().to,
+              "timed fallback");
+    }
     const auto best = expectiminimaxSearch(state, ChanceTest{}, 2, measured);
     check(stats.nodes == 7, "three moves with two distinct replies each");
     check(best && best->to == Position{0, 1}, "six-roll expectation");

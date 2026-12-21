@@ -18,7 +18,7 @@ def search(method, evaluator, depth):
 if __name__ == "__main__":
     for evaluator in ("material", "linear", "trained"):
         reference = search("emm", evaluator, 3)
-        for mode in ("star1",):
+        for mode in ("star1", "ordered"):
             actual = search(mode, evaluator, 3)
             for a, b in zip(reference, actual):
                 for field in ("id", "depth", "score", "result"):

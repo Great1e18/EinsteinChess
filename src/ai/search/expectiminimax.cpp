@@ -20,16 +20,53 @@ struct Window {
 // Widen instead of pruning a near tie after floating-point summation.
 constexpr double margin = 1e-12;
 
+// At most two eligible pieces and three directions each.
+struct Candidate {
+    std::size_t index;
+    int priority;
+};
+using Order = std::array<Candidate, 6>;
+
+Order moveOrder(const Board &board, Color turn, const std::vector<Move> &moves, const Move *hint) {
+    Order order{};
+    const int goal = turn == Color::Red ? boardSize - 1 : 0;
+    for (std::size_t i = 0; i < moves.size(); ++i) {
+        const Move m = moves[i];
+        const auto target = board.at(m.to);
+        const bool capture = target && target->color != turn;
+        const bool corner = m.to == Position{goal, goal};
+        const bool preferred = hint && hint->from == m.from && hint->to == m.to;
+        const bool diagonal = m.from.row != m.to.row && m.from.col != m.to.col;
+        // Keep all possible immediate wins in their original relative order.
+        const int priority = corner || capture ? 3 : preferred ? 2 : diagonal ? 1 : 0;
+        std::size_t j = i;
+        while (j > 0 && order[j - 1].priority < priority) {
+            order[j] = order[j - 1];
+            --j;
+        }
+        order[j] = {i, priority};
+    }
+    return order;
+}
+
 // Decision node with known dice. All values are from Red's perspective.
 std::optional<Decision> decide(const Board &board, Color turn, int dice, int depth,
                                const Evaluator &evaluator, const SearchLimits &limits,
-                               SearchMode mode, Window window) {
+                               SearchMode mode, Window window, const Move *hint = nullptr) {
     if (limits.stats)
         ++limits.stats->nodes;
     const bool red = turn == Color::Red;
     const Color opponent = red ? Color::Blue : Color::Red;
     std::optional<Decision> best;
-    for (auto move : legalMoves(board, turn, dice)) {
+    const auto moves = legalMoves(board, turn, dice);
+    const bool reorder = mode == SearchMode::OrderedStar1 && depth > 1 && moves.size() > 1;
+    Order order{};
+    if (reorder)
+        order = moveOrder(board, turn, moves, hint);
+    std::size_t bestIndex = 0;
+    for (std::size_t i = 0; i < moves.size(); ++i) {
+        const auto index = reorder ? order[i].index : i;
+        const auto move = moves[index];
         if (limits.expired())
             return std::nullopt;
         const Board next = applyMove(board, turn, dice, move).value();
@@ -99,7 +136,9 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
             }
             score /= piecesPerSide;
         }
-        if (!best || (red ? score > best->score : score < best->score)) {
+        if (!best || (score == best->score && index < bestIndex) ||
+            (red ? score > best->score : score < best->score)) {
+            bestIndex = index;
             best = Decision{move, score};
         }
         if (mode != SearchMode::Full) {
@@ -131,8 +170,8 @@ std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &ev
     // A partial layer cannot fairly compare the root moves.
     int layer = limits.deadline ? 1 : depth;
     while (true) {
-        const auto result =
-            decide(state.board, state.turn, *state.dice, layer, evaluator, limits, mode, {});
+        const auto result = decide(state.board, state.turn, *state.dice, layer, evaluator, limits,
+                                   mode, {}, limits.deadline && layer > 1 ? &best : nullptr);
         if (!result || limits.expired())
             break;
         best = result->move;

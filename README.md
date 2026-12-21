@@ -91,3 +91,5 @@ JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev �
 [训练步骤和首次结果](training/README.md)。保留手设的 `linear`，用 `trained` 选择训练权重。例如 `./build/macos-release/einstein-arena --a emm:trained:depth=2 --b emm:linear:depth=2 --pairs 5`。普通构建不需要 NumPy。
 
 搜索对照保留完整枚举的 `emm:linear:depth=3`。改用 `star1:linear:depth=3` 启用机会节点上下界剪枝。限时 Arena 可省略深度。两者都按等价骰点的实际个数加权。
+
+`ordered:linear:depth=3` 在 Star1 上增加走法排序。优先检查到角和吃子，再考虑迭代加深上一层的根走法和斜走。同分按原始走法下标选择。可将 linear 替换为 material 或 trained。用 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark` 对照固定三层评分及走法。

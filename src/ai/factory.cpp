@@ -51,6 +51,10 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
         text = "mc:samples=60";
 
     SearchMode mode = SearchMode::Full;
+    if (text.rfind("ordered:", 0) == 0) {
+        mode = SearchMode::OrderedStar1;
+        text = "emm:" + text.substr(8);
+    }
     if (text.rfind("star1:", 0) == 0) {
         mode = SearchMode::Star1;
         text = "emm:" + text.substr(6);
