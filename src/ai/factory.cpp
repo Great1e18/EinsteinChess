@@ -76,9 +76,20 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
     if (text == "rule")
         return {name, [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }};
     if (text.rfind("mcts:", 0) == 0) {
-        const int iterations = positive(text.substr(5), "iterations=");
-        return {name, [iterations](std::uint32_t seed) {
-                    return std::make_unique<MctsStrategy>(iterations, seed);
+        const auto split = text.find(':', 5);
+        auto option = text.substr(5);
+        EvaluationFactory make = nullptr;
+        if (split != std::string::npos) {
+            make = evaluatorNamed(text.substr(5, split - 5));
+            option = text.substr(split + 1);
+        } else if (timed && option.find('=') == std::string::npos) {
+            make = evaluatorNamed(option);
+            option = "iterations=" + std::to_string(std::numeric_limits<int>::max());
+        }
+        const int iterations = positive(option, "iterations=");
+        return {name, [iterations, make](std::uint32_t seed) {
+                    return std::make_unique<MctsStrategy>(iterations, seed,
+                                                          make ? make() : nullptr);
                 }};
     }
     if (text.rfind("mc:", 0) == 0) {

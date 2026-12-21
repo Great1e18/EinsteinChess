@@ -101,3 +101,5 @@ JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev �
 CLI 输入 `mcts500 b` 执蓝，或用 `mcts:iterations=2000 r` 指定整步的迭代上限。Flat MC 的 samples 按每个候选分别计数，两者数值不能直接比较。Arena 限时模式支持 `--a mcts --b mc --time-ms 20 --pairs 1` 快速试跑，指定 iterations 时先到的限制生效。
 
 每步新建树。未访问走法随机无放回展开，之后最大化本方胜率加 √(2 ln N / n)，骰点独立均匀采样。首次走到一条边后随机走到终局，完整结果按各层行动方回传。根节点优先直接取胜，否则选访问最多的走法，同次数比较胜局。上限 32768 个决策节点，达到后继续利用已有子树，在未建分支做随机模拟。此版本不使用估值器。
+
+价值版 MCTS 用掷骰前估值代替随机模拟，将红方评分 v 转为 (1+v)/2 再按行动方回传。可用 `mcts:trained:iterations=500`，限时 Arena 可直接用 `mcts:mlp`。原版 `mcts` 仍随机模拟。估值器 mlp 同样适用于 greedy、emm、star1 和 ordered，推理无需 Python。

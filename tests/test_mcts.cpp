@@ -1,3 +1,4 @@
+#include "ai/factory.h"
 #include "ai/search/mcts.h"
 #include "core/layout.h"
 #include "core/rules.h"
@@ -22,6 +23,13 @@ int main() {
     auto fallback = mctsSearch(s, 100, rng, {SearchLimits::Clock::time_point::min(), &stopped});
     check(fallback && stopped.iterations == 0 && applyMove(s.board, s.turn, 3, *fallback),
           "deadline");
+    for (auto name : {"mcts:trained:iterations=200", "mcts:mlp:iterations=200"}) {
+        SearchStats measured;
+        auto choice = strategyNamed(name).create(42)->chooseMove(s, {std::nullopt, &measured});
+        check(choice && measured.iterations == 200 && measured.evaluations > 0 &&
+                  measured.rollouts == 0,
+              "value backup");
+    }
     s.dice.reset();
     check(!mctsSearch(s, 1, rng), "missing roll");
     Board board;
