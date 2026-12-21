@@ -72,3 +72,6 @@ endif()
 
 add_executable(einstein-benchmark apps/benchmark/main.cpp)
 target_link_libraries(einstein-benchmark PRIVATE einstein_ai)
+
+add_executable(einstein-positions apps/positions/main.cpp)
+target_link_libraries(einstein-positions PRIVATE einstein_core)
