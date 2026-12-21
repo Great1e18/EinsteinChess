@@ -16,7 +16,7 @@ def search(method, evaluator, depth):
 
 
 if __name__ == "__main__":
-    for evaluator in ("material", "linear", "trained"):
+    for evaluator in ("material", "linear", "trained", "mlp", "coords", "full", "hybrid"):
         reference = search("emm", evaluator, 3)
         for mode in ("star1", "ordered"):
             actual = search(mode, evaluator, 3)

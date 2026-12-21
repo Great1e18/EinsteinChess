@@ -17,8 +17,11 @@ def augment(x, rng):
     return out
 
 
-def load(path):
-    raw = np.loadtxt(path, delimiter=",", skiprows=1, usecols=[0, 1, 2, 3, *range(5, 77)],
+def load(path, with_search=False):
+    columns = [0, 1, 2, 3, *range(5, 77)]
+    if with_search:
+        columns.append(77)
+    raw = np.loadtxt(path, delimiter=",", skiprows=1, usecols=columns,
                      converters={3: lambda c: {"R": 1, "B": 0}[c]}, encoding="utf8")
     ids = np.unique(raw[:, 0])
     if len(np.unique(raw[:, :2], axis=0)) != 2*len(ids):
@@ -26,7 +29,11 @@ def load(path):
     np.random.default_rng(73102).shuffle(ids)
     groups = np.split(ids, [8*len(ids)//10, 9*len(ids)//10])
     masks = [np.isin(raw[:, 0], g) for g in groups]
-    return raw[:, 4:], raw[:, 2] == raw[:, 3], masks
+    features = raw[:, 4:76]
+    labels = raw[:, 2] == raw[:, 3]
+    if with_search:
+        return features, labels, masks, raw[:, -1]
+    return features, labels, masks
 
 
 def export(path, params):
@@ -43,16 +50,40 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--encodings", default="coords,full,hybrid")
+    parser.add_argument("--epochs", type=int, default=30)
+    parser.add_argument("--search-lambda", type=float, default=0.0)
     args = parser.parse_args()
+    if args.epochs < 1:
+        parser.error("epochs must be positive")
+    if not 0 <= args.search_lambda <= 1:
+        parser.error("search-lambda must be in [0, 1]")
+    wanted = set(args.encodings.split(","))
+    if not wanted <= {"coords", "full", "hybrid"}:
+        parser.error("encodings must be coords, full or hybrid")
     args.output.mkdir(parents=True, exist_ok=True)
-    full, labels, masks = load(args.data)
+    with_search = args.search_lambda > 0
+    if with_search:
+        full, labels, masks, search_win = load(args.data, with_search=True)
+    else:
+        full, labels, masks = load(args.data)
+        search_win = None
     coords = full[:, :60].reshape(-1, 12, 5)[:, :, :3].reshape(-1, 36)
     for name, x in [("coords", coords), ("full", full[:, :60]), ("hybrid", full)]:
-        rows, valid, test = [np.column_stack((labels[m], x[m])) for m in masks]
+        if name not in wanted:
+            continue
+        hard = labels.astype(float)
+        target = hard
+        if with_search:
+            usable = ~np.isnan(search_win)
+            target = (1 - args.search_lambda) * hard + args.search_lambda * np.where(
+                usable, search_win, hard)
+        rows, valid, test = [np.column_stack((target[m], x[m])) for m in masks]
         print(name, len(rows), len(valid), len(test), flush=True)
-        params = train(rows, valid, hidden=(64, 32), symmetric=False, augment=augment)
+        params = train(rows, valid, hidden=(64, 32), symmetric=False, augment=augment,
+                       epochs=args.epochs)
         export(args.output / (name + ".inc"), params)
-        y = test[:, 0]
-        logits = forward(test[:, 1:], params)[2]
-        print("test", loss(test[:, 1:], y, params, False),
-              "Brier", np.mean(((1+np.tanh(logits/2))/2-y)**2), flush=True)
+        test_x, test_y = x[masks[2]], hard[masks[2]]
+        logits = forward(test_x, params)[2]
+        print("test", loss(test_x, test_y, params, False),
+              "Brier", np.mean(((1+np.tanh(logits/2))/2-test_y)**2), flush=True)

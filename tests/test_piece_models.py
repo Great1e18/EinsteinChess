@@ -34,5 +34,25 @@ def check(build):
             np.testing.assert_allclose(actual, sign*np.tanh(features[:, 0]/2), atol=1e-5, rtol=0)
 
 
+def check_search_values(build):
+    data = subprocess.check_output(
+        [build/"einstein-dataset", "40", "73101", "--pieces", "--search-values",
+         "--strategies", "ordered:hybrid:depth=3"], text=True)
+    rows = list(csv.DictReader(data.splitlines()))
+    values = []
+    for row in rows:
+        if row["search_win"] == "nan":
+            continue
+        value = float(row["search_win"])
+        assert 0.0 <= value <= 1.0
+        winner = (row["red_win"] == "1") == (row["turn"] == "R")
+        values.append((value, float(winner)))
+    positive = [v for v, y in values if y]
+    negative = [v for v, y in values if not y]
+    assert positive and negative
+    assert sum(positive) / len(positive) > sum(negative) / len(negative)
+
+
 if __name__ == "__main__":
     check(Path(sys.argv[1]))
+    check_search_values(Path(sys.argv[1]))

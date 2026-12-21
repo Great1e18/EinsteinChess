@@ -34,7 +34,7 @@ def gradients(x, y, params, symmetric=True):
     return [data.T @ dh, dh.sum(0), h.T @ dg, dg.sum(0), g.T @ dz, dz.sum(0)]
 
 
-def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None):
+def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None, epochs=30):
     rng = np.random.default_rng(73104)
     params = []
     sizes = (rows.shape[1]-1, *hidden, 1)
@@ -42,7 +42,7 @@ def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None):
         params.extend([rng.normal(0, np.sqrt(2/a), (a, b)), np.zeros(b)])
     m, v = ([np.zeros_like(p) for p in params] for _ in range(2))
     step, best_loss = 0, np.inf
-    for epoch in range(1, 31):
+    for epoch in range(1, epochs + 1):
         rng.shuffle(rows)
         for start in range(0, len(rows), 1024):
             batch = rows[start:start+1024]

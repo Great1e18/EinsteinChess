@@ -3,9 +3,11 @@
 #include "ai/features/pieces.h"
 #include "core/random.h"
 #include "game/game.h"
+#include <algorithm>
 #include <chrono>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -15,25 +17,46 @@ using namespace einstein;
 
 namespace {
 
-const char *usage = "Usage: einstein-dataset PAIRS SEED [--pieces] "
+const char *usage = "Usage: einstein-dataset PAIRS SEED [--pieces] [--search-values] "
                     "[--strategies NAME[,NAME...]] [--time-ms N]";
 
-void record(Game game, Strategy &red, Strategy &blue, int pair, int swap, bool pieces, int timeMs) {
-    std::vector<State> samples;
+struct Sample {
+    State state;
+    std::optional<double> searchWin;
+};
+
+void record(Game game, Strategy &red, Strategy &blue, int pair, int swap, bool pieces,
+            bool searchValues, int timeMs) {
+    std::vector<Sample> samples;
+    std::optional<double> pendingWin;
     while (!game.winner()) {
         const State &s = game.state();
-        samples.push_back(s);
+        const Color currentTurn = s.turn;
+        samples.push_back({s, pendingWin});
+        pendingWin.reset();
         if (game.rollDice() != RollResult::Success)
             throw std::logic_error("Unexpected roll failure");
-        auto &player = s.turn == Color::Red ? red : blue;
+        auto &player = currentTurn == Color::Red ? red : blue;
         SearchLimits limits;
         if (timeMs > 0)
             limits.deadline = SearchLimits::Clock::now() + std::chrono::milliseconds(timeMs);
+        SearchStats stats;
+        if (searchValues) {
+            if (timeMs > 0)
+                throw std::invalid_argument("--search-values requires untimed strategies");
+            limits.stats = &stats;
+        }
         auto move = player.chooseMove(s, limits);
         if (!move || game.play(*move) != PlayResult::Success)
             throw std::logic_error("Invalid training move");
+        if (searchValues && stats.rootScore && !game.winner()) {
+            const Color nextTurn = currentTurn == Color::Red ? Color::Blue : Color::Red;
+            const double moverValue = nextTurn == Color::Red ? *stats.rootScore : -*stats.rootScore;
+            pendingWin = std::clamp((moverValue + 1) / 2, 0.0, 1.0);
+        }
     }
-    for (const auto &state : samples) {
+    for (const auto &sample : samples) {
+        const auto &state = sample.state;
         std::cout << pair << ',' << swap << ',' << (*game.winner() == Color::Red);
         if (pieces) {
             std::cout << ',' << (state.turn == Color::Red ? 'R' : 'B') << ',';
@@ -45,6 +68,9 @@ void record(Game game, Strategy &red, Strategy &blue, int pair, int swap, bool p
                 }
             for (double value : encodePieces(state.board, state.turn, Encoding::Hybrid))
                 std::cout << ',' << value;
+            if (searchValues)
+                std::cout << ','
+                          << sample.searchWin.value_or(std::numeric_limits<double>::quiet_NaN());
         } else
             for (double value : linearFeatures(state.board, state.turn))
                 std::cout << ',' << value;
@@ -72,13 +98,15 @@ int main(int argc, char **argv) try {
     const int pairs = std::stoi(argv[1]), seed = std::stoi(argv[2]);
     if (pairs <= 0 || seed < 0)
         throw std::invalid_argument("Invalid pairs or seed");
-    bool pieces = false;
+    bool pieces = false, searchValues = false;
     int timeMs = 0;
     std::vector<std::string> names;
     for (int i = 3; i < argc; ++i) {
         const std::string option = argv[i];
         if (option == "--pieces") {
             pieces = true;
+        } else if (option == "--search-values") {
+            searchValues = true;
         } else if (option == "--strategies" || option == "--time-ms") {
             if (++i == argc)
                 throw std::invalid_argument(usage);
@@ -94,6 +122,9 @@ int main(int argc, char **argv) try {
         }
     }
 
+    if (searchValues && !pieces)
+        throw std::invalid_argument("--search-values requires --pieces");
+
     std::vector<StrategySpec> pool;
     if (names.empty()) {
         pool = {strategyNamed("greedy:material"), strategyNamed("greedy:linear"),
@@ -108,6 +139,8 @@ int main(int argc, char **argv) try {
         std::cout << "pair,swap,red_win,turn,cells";
         for (int i = 0; i < 72; ++i)
             std::cout << ",x" << i;
+        if (searchValues)
+            std::cout << ",search_win";
         std::cout << '\n';
     } else
         std::cout
@@ -126,7 +159,8 @@ int main(int argc, char **argv) try {
             auto first = a.create(seedA), second = b.create(seedB);
             if (swap)
                 std::swap(first, second);
-            record(Game(board, std::mt19937(diceSeed)), *first, *second, id, swap, pieces, timeMs);
+            record(Game(board, std::mt19937(diceSeed)), *first, *second, id, swap, pieces,
+                   searchValues, timeMs);
         }
     }
     return std::cout ? 0 : 1;
