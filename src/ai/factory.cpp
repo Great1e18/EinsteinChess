@@ -29,6 +29,18 @@ int positive(const std::string &option, const std::string &prefix) {
 
 using EvaluationFactory = std::unique_ptr<Evaluator> (*)();
 EvaluationFactory evaluatorNamed(const std::string &name) {
+    if (name == "coords")
+        return []() -> std::unique_ptr<Evaluator> {
+            return std::make_unique<PieceEvaluator>(Encoding::Coordinates);
+        };
+    if (name == "full")
+        return []() -> std::unique_ptr<Evaluator> {
+            return std::make_unique<PieceEvaluator>(Encoding::Full);
+        };
+    if (name == "hybrid")
+        return []() -> std::unique_ptr<Evaluator> {
+            return std::make_unique<PieceEvaluator>(Encoding::Hybrid);
+        };
     if (name == "mlp")
         return []() -> std::unique_ptr<Evaluator> { return std::make_unique<MlpEvaluator>(); };
     if (name == "trained")
@@ -45,6 +57,7 @@ EvaluationFactory evaluatorNamed(const std::string &name) {
 }
 } // namespace
 
+std::unique_ptr<Evaluator> makeEvaluator(const std::string &name) { return evaluatorNamed(name)(); }
 StrategySpec strategyNamed(const std::string &name, bool timed) {
     std::string text = name;
     if (name == "greedy")

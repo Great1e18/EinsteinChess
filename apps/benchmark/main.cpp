@@ -1,7 +1,3 @@
-#include "ai/evaluation/linear.h"
-#include "ai/evaluation/material_distance.h"
-#include "ai/evaluation/mlp.h"
-#include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
 #include "core/rules.h"
 #include <algorithm>
@@ -39,15 +35,9 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
     double checksum = 0;
     int count = 1;
     SearchLimits limits{std::nullopt, &stats};
-    LinearEvaluator linear(name == "trained" ? trainedWeights : handWeights);
-    MaterialDistanceEvaluator material;
-    MlpEvaluator network;
-    const Evaluator &eval = name == "mlp" ? static_cast<const Evaluator &>(network)
-                            : (name == "trained" || name == "linear")
-                                ? static_cast<const Evaluator &>(linear)
-                                : material;
-    bool micro = name == "mlp" || name == "trained" || name == "linear" || name == "material" ||
-                 name == "moves";
+    bool micro = name == "moves" || name == "mlp" || name == "linear" || name == "trained" ||
+                 name == "material" || name == "coords" || name == "full" || name == "hybrid";
+    auto eval = micro && name != "moves" ? makeEvaluator(name) : nullptr;
     auto player = micro ? nullptr : strategyNamed(name, ms > 0).create(42);
     auto start = Clock::now();
     if (ms)
@@ -56,7 +46,7 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
         count = 200;
         for (int i = 0; i < count; ++i)
             checksum += name == "moves" ? legalMoves(s.board, s.turn, *s.dice).size()
-                                        : eval.evaluate(s.board, s.turn);
+                                        : eval->evaluate(s.board, s.turn);
     } else {
         auto move = player->chooseMove(s, limits).value();
         checksum = 1000 * move.from.row + 100 * move.from.col + 10 * move.to.row + move.to.col;
@@ -66,9 +56,9 @@ void measure(const State &s, const std::string &name, int ms, bool output) {
         std::cout << name << ',' << ms << ',' << seconds * 1e6 / count << ','
                   << stats.completedDepth << ',' << stats.nodes << ',' << stats.evaluations << ','
                   << (seconds ? stats.nodes / seconds : 0) << ',' << stats.rollouts << ','
-                  << checksum / count << ',' << stats.cutoffs << ',' << std::setprecision(17)
-                  << stats.rootScore.value_or(0) << std::setprecision(6) << ',' << stats.iterations
-                  << '\n';
+                  << std::setprecision(17) << checksum / count << ',' << stats.cutoffs << ','
+                  << std::setprecision(17) << stats.rootScore.value_or(0) << std::setprecision(6)
+                  << ',' << stats.iterations << '\n';
 }
 } // namespace
 
