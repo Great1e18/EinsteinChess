@@ -1,0 +1,7 @@
+{
+  "cases": [
+    ["emm:material:depth=3", 0], ["emm:linear:depth=3", 0],
+    ["emm:material", 1000], ["emm:linear", 1000], ["mc", 1000]
+  ],
+  "rounds": 3
+}
