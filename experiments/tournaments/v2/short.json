@@ -1,0 +1,8 @@
+{
+  "name": "short",
+  "strategies": ["ordered:trained", "ordered:mlp", "mcts", "mcts:trained", "mcts:mlp"],
+  "pairs": 10,
+  "seed": 74001,
+  "time_ms": 20,
+  "reserve_ms": 2
+}
