@@ -15,8 +15,9 @@ using namespace einstein;
 using namespace einstein::arena;
 
 void usage() {
-    std::cout << "einstein-arena --a NAME --b NAME [--pairs 1000] [--seed 42] [--csv FILE] "
-                 "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
+    std::cout
+        << "einstein-arena --a NAME --b NAME [--pairs 1000] [--progress] [--seed 42] [--csv FILE] "
+           "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
     for (const auto &strategy : strategies())
         std::cout << ' ' << strategy.name;
     std::cout << '\n';
@@ -112,6 +113,7 @@ int run(int argc, char **argv) {
         return 0;
     }
     Config config;
+    bool progress = false;
     std::optional<std::uint32_t> reserve;
     std::string nameA, nameB, path;
     for (int i = 1; i < argc; ++i) {
@@ -119,6 +121,10 @@ int run(int argc, char **argv) {
         if (key == "--help" || key == "--list") {
             usage();
             return 0;
+        }
+        if (key == "--progress") {
+            progress = true;
+            continue;
         }
         if (++i == argc)
             throw std::invalid_argument("Missing value for " + key);
@@ -153,6 +159,7 @@ int run(int argc, char **argv) {
     const auto a = strategyNamed(nameA, timed);
     const auto &b = strategyNamed(nameB, timed);
     std::ofstream csv;
+    const auto start = std::chrono::steady_clock::now();
     PairSink sink;
     if (!path.empty()) {
         if (std::filesystem::exists(path))
@@ -164,13 +171,26 @@ int run(int argc, char **argv) {
         csv << "seed,pair_id,a,b,a_color,red,blue,winner_color,winner_slot,plies,reason,red_layout,"
                "blue_layout,dice_seed,a_seed,b_seed,time_ms,reserve_us,red_calls,red_ns,red_max_ns,"
                "blue_calls,blue_ns,blue_max_ns\n";
+        csv.flush();
+    }
+    if (progress || csv.is_open()) {
         sink = [&](const PairResult &pair) {
-            writePair(csv, pair, config.seed, nameA, nameB, config.time);
+            if (csv.is_open()) {
+                writePair(csv, pair, config.seed, nameA, nameB, config.time);
+                csv.flush();
+            }
+            if (progress) {
+                const auto done = pair.id + 1;
+                const double seconds =
+                    std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+                std::cerr << nameA << " vs " << nameB << "  " << done << "/" << config.pairs
+                          << " pairs, ETA " << std::fixed << std::setprecision(0)
+                          << seconds * (config.pairs - done) / done << " s\n";
+            }
         };
     }
     std::cout << "A: " << nameA << "   B: " << nameB << "   Pairs: " << config.pairs
               << "   Seed: " << config.seed << '\n';
-    const auto start = std::chrono::steady_clock::now();
     const auto stats = runMatchup(a, b, config, sink);
     if (csv.is_open())
         csv.close();

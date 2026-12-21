@@ -53,7 +53,7 @@ def main():
                     binary=str(exe), sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), build=build)
     (folder/"metadata.json").write_text(json.dumps(metadata,indent=2))
     for i,(a,b) in enumerate(itertools.combinations(players,2)):
-        cmd = [str(exe),"--a",a,"--b",b,"--pairs",str(cfg["pairs"]),"--seed",str(cfg["seed"]),
+        cmd = [str(exe),"--progress","--a",a,"--b",b,"--pairs",str(cfg["pairs"]),"--seed",str(cfg["seed"]),
                "--csv",str(folder/"matches"/f"{i:03}.csv")]
         for key in ("time_ms","reserve_ms"):
             if cfg.get(key) is not None:
