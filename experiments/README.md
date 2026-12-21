@@ -8,6 +8,7 @@
 | 模型怎么训练、预测效果如何 | [训练记录](../training/README.md) | 固定训练数据和权重 |
 | 手设 Linear 的特征提取优化有效吗 | [成本报告](benchmarks/evaluation/report.md) | 旧版实现的前后对照，不能当作当前耗时 |
 | 旧版手设 Linear 在一秒内更强吗 | [配对初筛](ablations/material_vs_linear/report.md) | 结论未定，不含 trained 或 Star1 |
+| 强对局重训和搜索评分有用吗 | [强对局重训](ablations/strong_value/report.md) | 预测指标改善，一秒棋力证据有限 |
 | 怎样组织多策略比赛 | [初筛配置](tournaments/v1/README.md) | 尚未执行，参赛名单需按研究问题更新 |
 
 [五策略短时初筛](tournaments/v2/report.md) 比较两种搜索、两种训练估值和随机模拟，仅代表 20 ms 条件。

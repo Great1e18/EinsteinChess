@@ -105,3 +105,5 @@ CLI 输入 `mcts500 b` 执蓝，或用 `mcts:iterations=2000 r` 指定整步的�
 价值版 MCTS 用掷骰前估值代替随机模拟，将红方评分 v 转为 (1+v)/2 再按行动方回传。可用 `mcts:trained:iterations=500`，限时 Arena 可直接用 `mcts:mlp`。原版 `mcts` 仍随机模拟。估值器 mlp 同样适用于 greedy、emm、star1 和 ordered，推理无需 Python。
 
 棋子网络使用行动方视角。估值器 `coords`、`full`、`hybrid` 分别输入 36、60、72 维，支持 greedy、emm、ordered、star1 和 mcts。例如 `ordered:hybrid:depth=3`。构建后从项目根目录运行 `python3 tests/test_piece_models.py build/macos-release` 可用 NumPy 核对推理输出。
+
+`hybrid` 当前权重使用强对局自对弈及上一手搜索回推值重新训练，仍为 72→64→32→1。训练数据生成、搜索评分列及标签混合方式见[训练记录](training/README.md)。Botzone 提交入口使用 `ordered:hybrid` 迭代加深，详见[强对局重训记录](experiments/ablations/strong_value/report.md)。
