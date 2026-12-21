@@ -19,8 +19,11 @@ std::optional<Color> rollout(Board board, Color turn, std::mt19937 &rng,
         const auto moves = legalMoves(board, turn, dice);
         std::uniform_int_distribution<std::size_t> index(0, moves.size() - 1);
         board = applyMove(board, turn, dice, moves[index(rng)]).value();
-        if (auto result = winner(board))
+        if (auto result = winner(board)) {
+            if (limits.stats)
+                ++limits.stats->rollouts;
             return *result;
+        }
         turn = turn == Color::Red ? Color::Blue : Color::Red;
     }
 }

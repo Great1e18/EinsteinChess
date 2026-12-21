@@ -44,6 +44,13 @@ int main() {
           "MC fallback");
     check(monteCarloSearch(state, 2, rng, ample).has_value(), "MC rounds");
     MaterialDistanceEvaluator eval;
+    SearchStats stats;
+    SearchLimits measured{std::nullopt, &stats};
+    check(expectiminimaxSearch(state, eval, 1, measured).has_value() && stats.nodes == 1 &&
+              stats.evaluations == 3 && stats.completedDepth == 1,
+          "decision counters");
+    check(monteCarloSearch(state, 2, rng, measured).has_value() && stats.rollouts == 6,
+          "rollout counter");
     check(expectiminimaxSearch(state, eval, 3, expired)->to == legalMoves(board, red, 1).front().to,
           "fallback");
     check(expectiminimaxSearch(state, eval, 2, ample)->to ==

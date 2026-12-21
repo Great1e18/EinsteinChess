@@ -15,6 +15,8 @@ struct Decision {
 // Decision node with known dice. All values are from Red's perspective.
 std::optional<Decision> decide(const Board &board, Color turn, int dice, int depth,
                                const Evaluator &evaluator, const SearchLimits &limits) {
+    if (limits.stats)
+        ++limits.stats->nodes;
     const bool red = turn == Color::Red;
     const Color opponent = red ? Color::Blue : Color::Red;
     std::optional<Decision> best;
@@ -27,6 +29,8 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
 
         double score = 0;
         if (depth == 1) {
+            if (limits.stats)
+                ++limits.stats->evaluations;
             score = evaluator.evaluate(next, opponent);
         } else {
             // Chance node: the opponent chooses only after seeing their roll.
@@ -66,6 +70,8 @@ std::optional<Move> expectiminimaxSearch(const State &state, const Evaluator &ev
         if (!result || limits.expired())
             break;
         best = result->move;
+        if (limits.stats)
+            limits.stats->completedDepth = layer;
         if (layer == depth || result->score == 1 || result->score == -1)
             break;
         ++layer;

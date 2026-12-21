@@ -68,3 +68,6 @@ if(BUILD_TESTING)
     add_einstein_test(arena einstein_arena)
     add_einstein_test(cli einstein_cli)
 endif()
+
+add_executable(einstein-benchmark apps/benchmark/main.cpp)
+target_link_libraries(einstein-benchmark PRIVATE einstein_ai)

@@ -9,3 +9,5 @@
 构建 Release 后，在项目根目录运行 `python3 tools/run_experiment.py experiments/configs/001_initial.json`。可用 `--arena PATH` 指定其他平台的可执行文件。请先重新构建，元数据记录工作区版本与二进制摘要，两者不会自动同步。
 
 每次创建带 UTC 时间戳的独立目录。对新格式目录运行 `python3 tools/analyze_results.py 目录` 可重新生成 summary.csv 和 matrix.csv。比例为 0 到 1，置信区间基于配对结果。原始 CSV 按配置顺序编号。
+
+运行 `build/macos-release/einstein-benchmark material` 输出两个固定局面的 CSV。0 毫秒表示固定四层。EMM 节点按已知骰子的决策调用计数，包含未完成层的工作量，深度只计完整层。NPS 为每秒决策节点数。MC 只统计到达终局的模拟次数。坐标为零起始行列。
