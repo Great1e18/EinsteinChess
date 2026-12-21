@@ -25,3 +25,7 @@ python3 training/train.py training/runs/v1/data.csv training/runs/v1/weights.txt
 ## 首次训练
 
 在 macOS Release 用 56ee9ac 生成 5000 对对局，两次生成 CSV 一致。NumPy 2.5.5。训练、验证、测试分别为 160547、19931、20088 行。按验证交叉熵从 1e-5、1e-4、1e-3、1e-2 中选择 1e-4。测试交叉熵由手设的 0.65219 降至 0.62579，Brier 分数从 0.23078 降至 0.21891。重复训练导出的头文件一致。这些指标只衡量相同策略混合下的预测质量，未验证一秒棋力。
+
+## 小型 MLP
+
+运行 `python3 training/train_mlp.py training/runs/v1/data.csv src/ai/evaluation/mlp_weights.h` 后格式化头文件。复用 Linear 的特征、配对划分与标签。12→32→16→1，隐藏层 ReLU，Adam 批量 1024，学习率 0.002。将 x 和 −x 的输出做差再除以二作为红胜 logit，保证交换颜色时评分取反，输出偏置随之抵消。30 轮中验证损失最低的是第 28 轮。相同测试集交叉熵 0.61746，Brier 0.21598，尚需独立棋力评测。
