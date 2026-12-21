@@ -4,6 +4,7 @@
 #include "ai/evaluation/trained_weights.h"
 #include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
+#include "ai/strategies/mcts_strategy.h"
 #include "ai/strategies/monte_carlo_strategy.h"
 #include "ai/strategies/random_strategy.h"
 #include "ai/strategies/rule_strategy.h"
@@ -47,6 +48,8 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
         text = "greedy:material";
     if (name == "emm2" || name == "emm3")
         text = "emm:material:depth=" + name.substr(3);
+    if (name == "mcts500")
+        text = "mcts:iterations=500";
     if (name == "mc60")
         text = "mc:samples=60";
 
@@ -59,6 +62,8 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
         mode = SearchMode::Star1;
         text = "emm:" + text.substr(6);
     }
+    if (timed && text == "mcts")
+        text = "mcts:iterations=" + std::to_string(std::numeric_limits<int>::max());
     if (timed && text == "mc")
         text = "mc:samples=" + std::to_string(std::numeric_limits<int>::max());
     if (timed && text.rfind("emm:", 0) == 0 && text.find(':', 4) == std::string::npos)
@@ -67,6 +72,12 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
         return {name, [](std::uint32_t seed) { return std::make_unique<RandomStrategy>(seed); }};
     if (text == "rule")
         return {name, [](std::uint32_t) { return std::make_unique<RuleStrategy>(); }};
+    if (text.rfind("mcts:", 0) == 0) {
+        const int iterations = positive(text.substr(5), "iterations=");
+        return {name, [iterations](std::uint32_t seed) {
+                    return std::make_unique<MctsStrategy>(iterations, seed);
+                }};
+    }
     if (text.rfind("mc:", 0) == 0) {
         const int samples = positive(text.substr(3), "samples=");
         return {name, [samples](std::uint32_t seed) {
@@ -93,7 +104,8 @@ StrategySpec strategyNamed(const std::string &name, bool timed) {
 const std::vector<StrategySpec> &strategies() {
     static const std::vector<StrategySpec> presets{strategyNamed("random"), strategyNamed("greedy"),
                                                    strategyNamed("rule"),   strategyNamed("emm2"),
-                                                   strategyNamed("emm3"),   strategyNamed("mc60")};
+                                                   strategyNamed("emm3"),   strategyNamed("mc60"),
+                                                   strategyNamed("mcts500")};
     return presets;
 }
 } // namespace einstein

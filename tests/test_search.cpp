@@ -97,11 +97,13 @@ int main() {
         check(one && greedy && one->to == greedy->to, "depth one differs from greedy");
     }
 
-    for (const auto *name : {"greedy:material", "emm:material:depth=1", "mc:samples=3"}) {
+    for (const auto *name :
+         {"greedy:material", "emm:material:depth=1", "mc:samples=3", "mcts:iterations=20"}) {
         check(strategyNamed(name).create(42)->chooseMove(state).has_value(), "configured strategy");
     }
-    for (const auto *name : {"greedy:bad", "mc:samples=0", "mc:depth=1", "emm:material:depth=2x",
-                             "emm:material", "mc"}) {
+    for (const auto *name :
+         {"greedy:bad", "mc:samples=0", "mc:depth=1", "emm:material:depth=2x", "emm:material", "mc",
+          "mcts", "mcts:iterations=0", "mcts:samples=10"}) {
         try {
             (void)strategyNamed(name);
         } catch (const std::invalid_argument &) {

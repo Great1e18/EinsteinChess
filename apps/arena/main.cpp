@@ -15,9 +15,10 @@ using namespace einstein;
 using namespace einstein::arena;
 
 void usage() {
-    std::cout << "einstein-arena --a NAME --b NAME [--pairs 1000] [--progress] [--resume-from N] "
-                 "[--seed 42] [--csv FILE] "
-                 "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc\nStrategies:";
+    std::cout
+        << "einstein-arena --a NAME --b NAME [--pairs 1000] [--progress] [--resume-from N] "
+           "[--seed 42] [--csv FILE] "
+           "[--time-ms N [--reserve-ms N]]\nTimed strategies: emm:material mc mcts\nStrategies:";
     for (const auto &strategy : strategies())
         std::cout << ' ' << strategy.name;
     std::cout << '\n';

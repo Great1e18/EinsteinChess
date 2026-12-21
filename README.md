@@ -37,6 +37,7 @@ Windows 使用 Visual Studio 生成器时，执行 `cmake -S . -B build/windows`
 | greedy | 向前看一步，按子力和最近到角距离打分 |
 | emm2 / emm3 | Expectiminimax 看两步或三步（含当前步），每个未知骰子枚举六个点数，分别选最优应对后取平均，叶节点沿用贪心的估值器 |
 | mc60 | 每个候选走法随机模拟 60 盘到终局，选胜局最多的一步。直接获胜或仅有一种走法时提前返回 |
+| mcts500 | 每步最多做 500 次 UCT 树搜索迭代，按访问次数选走法 |
 
 批量对战建议使用 Release 构建，例如 `cmake -S . -B build/macos-release -DCMAKE_BUILD_TYPE=Release` 后运行 `cmake --build build/macos-release`。
 
@@ -93,3 +94,10 @@ JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev �
 搜索对照保留完整枚举的 `emm:linear:depth=3`。改用 `star1:linear:depth=3` 启用机会节点上下界剪枝。限时 Arena 可省略深度。两者都按等价骰点的实际个数加权。
 
 `ordered:linear:depth=3` 在 Star1 上增加走法排序。优先检查到角和吃子，再考虑迭代加深上一层的根走法和斜走。同分按原始走法下标选择。可将 linear 替换为 material 或 trained。用 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark` 对照固定三层评分及走法。
+
+
+## UCT-MCTS
+
+CLI 输入 `mcts500 b` 执蓝，或用 `mcts:iterations=2000 r` 指定整步的迭代上限。Flat MC 的 samples 按每个候选分别计数，两者数值不能直接比较。Arena 限时模式支持 `--a mcts --b mc --time-ms 20 --pairs 1` 快速试跑，指定 iterations 时先到的限制生效。
+
+每步新建树。未访问走法随机无放回展开，之后最大化本方胜率加 √(2 ln N / n)，骰点独立均匀采样。首次走到一条边后随机走到终局，完整结果按各层行动方回传。根节点优先直接取胜，否则选访问最多的走法，同次数比较胜局。上限 32768 个决策节点，达到后继续利用已有子树，在未建分支做随机模拟。此版本不使用估值器。

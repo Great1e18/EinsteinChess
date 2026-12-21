@@ -78,7 +78,7 @@ int main() {
                   game.find("获胜！") != std::string::npos,
               "unfinished greedy game");
     }
-    for (const std::string name : {"rule", "emm2", "emm3", "mc60"}) {
+    for (const std::string name : {"rule", "emm2", "emm3", "mc60", "mcts500"}) {
         const auto game = run(name + " b\nq\n");
         check(game.find("红方 AI") < game.find("蓝方行动") &&
                   game.find("蓝方行动") != std::string::npos,
