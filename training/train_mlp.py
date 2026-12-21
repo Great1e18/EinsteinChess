@@ -18,26 +18,27 @@ def score(x, params):
     return (forward(x, params)[2] - forward(-x, params)[2]) / 2
 
 
-def loss(x, y, params):
-    z = score(x, params)
+def loss(x, y, params, symmetric=True):
+    z = score(x, params) if symmetric else forward(x, params)[2]
     return np.mean(np.logaddexp(0, z) - y * z)
 
 
-def gradients(x, y, params):
-    data = np.vstack((x, -x))
+def gradients(x, y, params, symmetric=True):
+    data = np.vstack((x, -x)) if symmetric else x
     h, g, out = forward(data, params)
-    z = (out[:len(y)] - out[len(y):]) / 2
-    error = ((1 + np.tanh(z / 2)) / 2 - y) / (2 * len(y))
-    dz = np.concatenate((error, -error))[:, None]
+    z = (out[:len(y)] - out[len(y):]) / 2 if symmetric else out
+    error = ((1 + np.tanh(z / 2)) / 2 - y) / len(y)
+    dz = (np.concatenate((error, -error)) / 2 if symmetric else error)[:, None]
     dg = (dz @ params[4].T) * (g > 0)
     dh = (dg @ params[2].T) * (h > 0)
     return [data.T @ dh, dh.sum(0), h.T @ dg, dg.sum(0), g.T @ dz, dz.sum(0)]
 
 
-def train(rows, valid):
+def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None):
     rng = np.random.default_rng(73104)
     params = []
-    for a, b in [(12, 32), (32, 16), (16, 1)]:
+    sizes = (rows.shape[1]-1, *hidden, 1)
+    for a, b in zip(sizes, sizes[1:]):
         params.extend([rng.normal(0, np.sqrt(2/a), (a, b)), np.zeros(b)])
     m, v = ([np.zeros_like(p) for p in params] for _ in range(2))
     step, best_loss = 0, np.inf
@@ -46,12 +47,13 @@ def train(rows, valid):
         for start in range(0, len(rows), 1024):
             batch = rows[start:start+1024]
             step += 1
-            grad = gradients(batch[:, 1:], batch[:, 0], params)
+            x = batch[:, 1:]
+            grad = gradients(augment(x, rng) if augment else x, batch[:, 0], params, symmetric)
             for i, p in enumerate(params):
                 m[i] = .9*m[i] + .1*grad[i]
                 v[i] = .999*v[i] + .001*grad[i]**2
                 p -= .002*(m[i]/(1-.9**step))/(np.sqrt(v[i]/(1-.999**step))+1e-8)
-        current = loss(valid[:, 1:], valid[:, 0], params)
+        current = loss(valid[:, 1:], valid[:, 0], params, symmetric)
         if current < best_loss:
             best_loss, best_epoch = current, epoch
             best = [p.copy() for p in params]

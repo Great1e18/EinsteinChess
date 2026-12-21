@@ -29,3 +29,15 @@ python3 training/train.py training/runs/v1/data.csv training/runs/v1/weights.txt
 ## 小型 MLP
 
 运行 `python3 training/train_mlp.py training/runs/v1/data.csv src/ai/evaluation/mlp_weights.h` 后格式化头文件。复用 Linear 的特征、配对划分与标签。12→32→16→1，隐藏层 ReLU，Adam 批量 1024，学习率 0.002。将 x 和 −x 的输出做差再除以二作为红胜 logit，保证交换颜色时评分取反，输出偏置随之抵消。30 轮中验证损失最低的是第 28 轮。相同测试集交叉熵 0.61746，Brier 0.21598，尚需独立棋力评测。
+
+## 行动方坐标网络
+
+```sh
+mkdir -p training/runs/pieces
+build/macos-release/einstein-dataset 5000 73101 --pieces > training/runs/pieces/data.csv
+python3 training/train_pieces.py training/runs/pieces/data.csv training/runs/pieces
+```
+
+CSV 前五列是配对编号、换边、红胜、行动方和原始棋盘，后面为 72 维特征。蓝方行动时旋转 180°，己方在前，每方按编号升序。死亡棋子全零。coords 仅用存活、行、列。full 增加可选骰点比例和到本方目标的距离。hybrid 再拼接行动方视角的 12 个全局特征。坐标与距离均除以 4。
+
+三者复用旧版配对划分和 Adam 参数。每个批次随机交换行列，独立反转双方编号，不改变标签。只对训练集增强。隐藏层为 64、32，预测下一行动方获胜概率。按最低验证交叉熵选轮次。导出的三个 inc 文件按层交替存储行优先权重和偏置，发布时复制到 src/ai/evaluation/weights 后重新构建。
