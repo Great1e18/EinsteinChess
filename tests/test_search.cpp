@@ -56,7 +56,9 @@ int main() {
     check(expectiminimaxSearch(state, eval, 2, ample)->to ==
               expectiminimaxSearch(state, eval, 2)->to,
           "completed layer");
-    const auto best = expectiminimaxSearch(state, ChanceTest{}, 2);
+    stats = {};
+    const auto best = expectiminimaxSearch(state, ChanceTest{}, 2, measured);
+    check(stats.nodes == 7, "three moves with two distinct replies each");
     check(best && best->to == Position{0, 1}, "six-roll expectation");
     MaterialDistanceEvaluator evaluator;
     for (Color side : {red, blue}) {

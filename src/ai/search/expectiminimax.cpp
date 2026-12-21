@@ -2,6 +2,8 @@
 
 #include "core/rules.h"
 
+#include <algorithm>
+#include <array>
 #include <stdexcept>
 
 namespace einstein {
@@ -34,11 +36,32 @@ std::optional<Decision> decide(const Board &board, Color turn, int dice, int dep
             score = evaluator.evaluate(next, opponent);
         } else {
             // Chance node: the opponent chooses only after seeing their roll.
+            std::array<bool, piecesPerSide + 1> alive{};
+            int low = piecesPerSide, high = 1;
+            for (int row = 0; row < boardSize; ++row)
+                for (int col = 0; col < boardSize; ++col) {
+                    auto piece = next.at({row, col});
+                    if (piece && piece->color == opponent) {
+                        alive[piece->number] = true;
+                        low = std::min(low, piece->number);
+                        high = std::max(high, piece->number);
+                    }
+                }
+            // Consecutive missing numbers share the same two neighbours.
+            // Outside the surviving range they also match the nearest endpoint.
+            double previous = 0;
+            int previousRoll = 0;
             for (int roll = 1; roll <= piecesPerSide; ++roll) {
-                auto child = decide(next, opponent, roll, depth - 1, evaluator, limits);
-                if (!child)
-                    return std::nullopt;
-                score += child->score;
+                const int current = std::clamp(roll, low, high);
+                if (roll == 1 ||
+                    (current != previousRoll && (alive[current] || alive[previousRoll]))) {
+                    auto child = decide(next, opponent, roll, depth - 1, evaluator, limits);
+                    if (!child)
+                        return std::nullopt;
+                    previous = child->score;
+                }
+                previousRoll = current;
+                score += previous;
             }
             score /= piecesPerSide;
         }
