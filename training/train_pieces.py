@@ -1,5 +1,6 @@
 """Compare three mover-relative encodings on identical paired games."""
 import argparse
+import csv
 from pathlib import Path
 
 import numpy as np
@@ -43,7 +44,13 @@ if __name__ == "__main__":
     parser.add_argument("--encodings", default="coords,full,hybrid")
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--search-lambda", type=float, default=0.0)
+    parser.add_argument("--seed", type=int, default=73104)
+    parser.add_argument("--decay-every", type=int, default=0, help="halve learning rate every N epochs")
+    parser.add_argument("--patience", type=int, default=0, help="stop after N epochs without improvement")
+    parser.add_argument("--validation-only", action="store_true", help="skip test metrics during tuning")
     args = parser.parse_args()
+    if min(args.seed, args.decay_every, args.patience) < 0:
+        parser.error("seed, decay-every and patience must be nonnegative")
     if args.epochs < 1:
         parser.error("epochs must be positive")
     if not 0 <= args.search_lambda <= 1:
@@ -68,11 +75,15 @@ if __name__ == "__main__":
             usable = ~np.isnan(search_win)
             target = (1 - args.search_lambda) * hard + args.search_lambda * np.where(
                 usable, search_win, hard)
-        rows, valid, test = [np.column_stack((target[m], x[m])) for m in masks]
-        print(name, len(rows), len(valid), len(test), flush=True)
-        params = train(rows, valid, hidden=(64, 32), symmetric=False, augment=augment,
-                       epochs=args.epochs)
+        rows, valid = [np.column_stack((target[m], x[m])) for m in masks[:2]]
+        print(name, len(rows), len(valid), masks[2].sum(), flush=True)
+        with (args.output / (name + ".csv")).open("w", newline="", buffering=1) as history:
+            params = train(rows, valid, hidden=(64, 32), symmetric=False, augment=augment,
+                           epochs=args.epochs, seed=args.seed, decay_every=args.decay_every,
+                           patience=args.patience, history=csv.writer(history))
         export(args.output / (name + ".inc"), params)
+        if args.validation_only:
+            continue
         test_x, test_y = x[masks[2]], hard[masks[2]]
         logits = forward(test_x, params)[2]
         print("test", loss(test_x, test_y, params, False),

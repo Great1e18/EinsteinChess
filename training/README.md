@@ -61,3 +61,14 @@ python3 training/train_pieces.py training/runs/strong/data.csv training/runs/str
 `--search-lambda` 控制标签 `(1-λ)·最终胜负 + λ·搜索胜率`；搜索值为空时退回最终胜负。省略时为 0，保持旧流程。`--encodings` 可选 coords、full 或 hybrid。确定性同策略自我对弈时换边两盘相同，仍保留两行配对记录；同一配对只进入一个集合，不同配对仍可能出现相同局面。
 
 以上示例仅生成一个批次。已发布 Hybrid 来自多个分片，数据构成、测试指标和复现限制见[强对局重训记录](../experiments/ablations/strong_value/report.md)。
+
+## 检查收敛
+
+`train_pieces.py` 在输出目录为每个模型生成同名 CSV，记录每轮更新后的学习率、训练及验证交叉熵。训练损失在未增强的原始训练集上重算，和验证损失使用相同的标签混合规则。最终导出验证损失最低的权重。默认仍用种子 73104、固定学习率 0.002，运行 30 轮。
+
+- `--seed` 控制初始化、洗牌和增强，配对划分始终用 73102。
+- `--decay-every 20` 从第 21、41 轮起分别减半学习率。默认 0 表示不衰减。
+- `--patience 12` 在连续 12 轮验证损失未改善时停止。默认 0 表示不早停。
+- 调参时传 `--validation-only` 跳过测试指标。各次训练使用不同的输出目录，以免覆盖权重和曲线。
+
+运行 `python3 tests/test_training.py` 检查早停、最佳权重恢复和学习率变化。

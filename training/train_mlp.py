@@ -34,15 +34,19 @@ def gradients(x, y, params, symmetric=True):
     return [data.T @ dh, dh.sum(0), h.T @ dg, dg.sum(0), g.T @ dz, dz.sum(0)]
 
 
-def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None, epochs=30):
-    rng = np.random.default_rng(73104)
+def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None, epochs=30,
+          *, seed=73104, decay_every=0, patience=0, history=None):
+    rng = np.random.default_rng(seed)
     params = []
     sizes = (rows.shape[1]-1, *hidden, 1)
     for a, b in zip(sizes, sizes[1:]):
         params.extend([rng.normal(0, np.sqrt(2/a), (a, b)), np.zeros(b)])
     m, v = ([np.zeros_like(p) for p in params] for _ in range(2))
     step, best_loss = 0, np.inf
+    if history is not None:
+        history.writerow(["epoch", "learning_rate", "train_loss", "validation_loss"])
     for epoch in range(1, epochs + 1):
+        rate = .002 * (.5 ** ((epoch - 1) // decay_every) if decay_every else 1)
         rng.shuffle(rows)
         for start in range(0, len(rows), 1024):
             batch = rows[start:start+1024]
@@ -52,11 +56,22 @@ def train(rows, valid, hidden=(32, 16), symmetric=True, augment=None, epochs=30)
             for i, p in enumerate(params):
                 m[i] = .9*m[i] + .1*grad[i]
                 v[i] = .999*v[i] + .001*grad[i]**2
-                p -= .002*(m[i]/(1-.9**step))/(np.sqrt(v[i]/(1-.999**step))+1e-8)
+                p -= rate*(m[i]/(1-.9**step))/(np.sqrt(v[i]/(1-.999**step))+1e-8)
         current = loss(valid[:, 1:], valid[:, 0], params, symmetric)
+        if not np.isfinite(current):
+            raise ValueError("Non-finite validation loss")
+        if history is not None:
+            # Evaluate the original, unaugmented data at the same end-of-epoch weights.
+            total = 0.
+            for start in range(0, len(rows), 8192):
+                part = rows[start:start+8192]
+                total += len(part) * loss(part[:, 1:], part[:, 0], params, symmetric)
+            history.writerow([epoch, rate, total / len(rows), current])
         if current < best_loss:
             best_loss, best_epoch = current, epoch
             best = [p.copy() for p in params]
+        elif patience and epoch - best_epoch >= patience:
+            break
     print("validation", best_epoch, best_loss)
     return best
 
