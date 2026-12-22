@@ -93,7 +93,7 @@ class TranspositionTable {
     const TTEntry *probe(std::uint64_t key, int depth) const {
         const TTEntry &entry = entries_[key & mask];
         if (entry.bound != Bound::None && entry.generation == generation_ && entry.key == key &&
-            entry.depth >= depth)
+            entry.depth == depth)
             return &entry;
         return nullptr;
     }

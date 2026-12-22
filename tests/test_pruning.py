@@ -16,12 +16,13 @@ def search(method, evaluator, depth):
 
 
 if __name__ == "__main__":
-    for evaluator in ("material", "linear", "trained", "mlp", "coords", "full", "hybrid"):
-        reference = search("emm", evaluator, 3)
-        for mode in ("star1", "ordered"):
-            actual = search(mode, evaluator, 3)
-            for a, b in zip(reference, actual):
-                for field in ("id", "depth", "score", "result"):
-                    assert a[field] == b[field], (field, a, b)
-                assert int(b["nodes"]) <= int(a["nodes"])
-            assert sum(int(r["cutoffs"]) for r in actual) > 0
+    for depth in (3, 4):
+        for evaluator in ("material", "linear", "trained", "mlp", "coords", "full", "hybrid"):
+            reference = search("emm", evaluator, depth)
+            for mode in ("star1", "ordered"):
+                actual = search(mode, evaluator, depth)
+                for a, b in zip(reference, actual):
+                    for field in ("id", "depth", "score", "result"):
+                        assert a[field] == b[field], (field, a, b)
+                    assert int(b["nodes"]) <= int(a["nodes"])
+                assert sum(int(r["cutoffs"]) for r in actual) > 0

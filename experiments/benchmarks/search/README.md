@@ -4,7 +4,7 @@ v1.json 比较固定三层与一秒搜索。无预留，超出预算仅作计时
 
 ## 日常剪枝检查
 
-项目根目录执行 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark`。三种估值器在 v1 的 100 个局面固定三层比较根评分、走法和节点数，无需计时对战。
+项目根目录执行 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark`。七种估值器在 v1 的 100 个局面分别固定三层和四层比较根评分、走法和节点数，无需计时对战。置换表只复用剩余深度相同的评分。更深的搜索值也不能替代深度为零的静态估值。
 
 另在 1e0f67a 的 macOS Release 上执行 `build/macos-release/einstein-benchmark experiments/positions/v1.csv ordered:trained:depth=4 0`，分别替换前缀为 emm、star1、ordered。100 个局面的根评分和走法逐一相同。
 
