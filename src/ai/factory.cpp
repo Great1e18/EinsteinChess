@@ -1,7 +1,7 @@
 #include "ai/factory.h"
 #include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
-#include "ai/evaluation/mlp.h"
+#include "ai/evaluation/mlp/models.h"
 #include "ai/evaluation/trained_weights.h"
 #include "ai/strategies/expectiminimax_strategy.h"
 #include "ai/strategies/greedy_strategy.h"
@@ -30,17 +30,12 @@ int positive(const std::string &option, const std::string &prefix) {
 using EvaluationFactory = std::unique_ptr<Evaluator> (*)();
 EvaluationFactory evaluatorNamed(const std::string &name) {
     if (name == "coords")
-        return []() -> std::unique_ptr<Evaluator> {
-            return std::make_unique<PieceEvaluator>(Encoding::Coordinates);
-        };
+        return
+            []() -> std::unique_ptr<Evaluator> { return std::make_unique<CoordinatesEvaluator>(); };
     if (name == "full")
-        return []() -> std::unique_ptr<Evaluator> {
-            return std::make_unique<PieceEvaluator>(Encoding::Full);
-        };
+        return []() -> std::unique_ptr<Evaluator> { return std::make_unique<FullEvaluator>(); };
     if (name == "hybrid")
-        return []() -> std::unique_ptr<Evaluator> {
-            return std::make_unique<PieceEvaluator>(Encoding::Hybrid);
-        };
+        return []() -> std::unique_ptr<Evaluator> { return std::make_unique<HybridEvaluator>(); };
     if (name == "mlp")
         return []() -> std::unique_ptr<Evaluator> { return std::make_unique<MlpEvaluator>(); };
     if (name == "trained")

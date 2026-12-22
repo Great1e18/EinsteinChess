@@ -1,6 +1,6 @@
 # 强对局重训与搜索评分
 
-macOS Release，最终提交权重位于 `src/ai/evaluation/weights/hybrid.inc`。
+macOS Release，最终提交权重位于 `src/ai/evaluation/mlp/weights/hybrid.inc`。
 
 ## 数据与标签
 

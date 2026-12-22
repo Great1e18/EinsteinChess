@@ -18,7 +18,7 @@ def check(build):
         path.write_text("group,turn,dice,cells\n" + "".join(
             f"check,{r['turn']},1,{r['cells']}\n" for r in rows))
         for name, n in (("coords", 36), ("full", 60), ("hybrid", 72)):
-            weights = Path(__file__).resolve().parents[1]/"src/ai/evaluation/weights"/(name+".inc")
+            weights = Path(__file__).resolve().parents[1]/"src/ai/evaluation/mlp/weights"/(name+".inc")
             values = np.fromstring("".join(weights.read_text().splitlines()[1:])
                                    .replace("{", "").replace("},", "").rstrip(","), sep=",")
             features = x[:, :n] if n != 36 else x[:, :60].reshape(-1, 12, 5)[:, :, :3].reshape(-1, 36)

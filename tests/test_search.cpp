@@ -1,6 +1,6 @@
 #include "ai/evaluation/linear.h"
 #include "ai/evaluation/material_distance.h"
-#include "ai/evaluation/mlp.h"
+#include "ai/evaluation/mlp/models.h"
 #include "ai/evaluation/trained_weights.h"
 #include "ai/factory.h"
 #include "ai/features/pieces.h"

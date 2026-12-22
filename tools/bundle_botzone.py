@@ -9,7 +9,7 @@ SOURCES = [
     "src/ai/evaluation/evaluator.cpp",
     "src/ai/evaluation/linear.cpp",
     "src/ai/features/pieces.cpp",
-    "src/ai/evaluation/mlp.cpp",
+    "src/ai/evaluation/mlp/hybrid.cpp",
     "src/ai/search/expectiminimax.cpp",
     "src/botzone/protocol.cpp",
     "apps/botzone/main.cpp",
