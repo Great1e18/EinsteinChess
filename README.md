@@ -87,13 +87,13 @@ JsonCpp 仅用于可选的 Botzone 适配模块。Ubuntu 安装 libjsoncpp-dev �
 
 在 Ubuntu 上运行 `python3 tools/measure_botzone.py build/linux-release/einstein-botzone`，对固定的 100 个局面各启动一次进程，测量从创建进程到读回输出并退出的墙钟时间。使用简短历史，只作本地诊断，不代表平台计时。脚本不保存原始输出。
 
-## Linear 训练
+## 估值与搜索
 
 [训练步骤和首次结果](training/README.md)。保留手设的 `linear`，用 `trained` 选择训练权重。例如 `./build/macos-release/einstein-arena --a emm:trained:depth=2 --b emm:linear:depth=2 --pairs 5`。普通构建不需要 NumPy。
 
 搜索对照保留完整枚举的 `emm:linear:depth=3`。改用 `star1:linear:depth=3` 启用机会节点上下界剪枝。限时 Arena 可省略深度。两者都按等价骰点的实际个数加权。
 
-`ordered:linear:depth=3` 在 Star1 上增加走法排序。优先检查到角和吃子，再考虑迭代加深上一层的根走法和斜走。同分按原始走法下标选择。可将 linear 替换为 material 或 trained。用 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark` 对照固定三层评分及走法。
+`ordered:linear:depth=3` 在 Star1 上增加走法排序。优先检查到角和吃子，再考虑迭代加深上一层的根走法和斜走。同分按原始走法下标选择。可将 linear 替换为 material 或 trained。用 `python3 tests/test_pruning.py build/macos-release/einstein-benchmark` 对照固定三层和四层的评分及走法。
 
 
 ## UCT-MCTS
@@ -103,6 +103,8 @@ CLI 输入 `mcts500 b` 执蓝，或用 `mcts:iterations=2000 r` 指定整步的�
 每步新建树。未访问走法随机无放回展开，之后最大化本方胜率加 √(2 ln N / n)，骰点独立均匀采样。首次走到一条边后随机走到终局，完整结果按各层行动方回传。根节点优先直接取胜，否则选访问最多的走法，同次数比较胜局。上限 32768 个决策节点，达到后继续利用已有子树，在未建分支做随机模拟。此版本不使用估值器。
 
 价值版 MCTS 用掷骰前估值代替随机模拟，将红方评分 v 转为 (1+v)/2 再按行动方回传。可用 `mcts:trained:iterations=500`，限时 Arena 可直接用 `mcts:mlp`。原版 `mcts` 仍随机模拟。估值器 mlp 同样适用于 greedy、emm、star1 和 ordered，推理无需 Python。
+
+## 棋子网络
 
 棋子网络使用行动方视角。估值器 `coords`、`full`、`hybrid` 分别输入 36、60、72 维，支持 greedy、emm、ordered、star1 和 mcts。例如 `ordered:hybrid:depth=3`。构建后从项目根目录运行 `python3 tests/test_piece_models.py build/macos-release` 可用 NumPy 核对推理输出。
 

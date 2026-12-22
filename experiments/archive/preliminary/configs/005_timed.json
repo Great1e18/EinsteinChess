@@ -1,8 +1,0 @@
-{
-  "name": "005_timed",
-  "strategies": ["emm:linear", "emm:material"],
-  "pairs": 100,
-  "seed": 73,
-  "time_ms": 5,
-  "reserve_ms": 1
-}

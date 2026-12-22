@@ -1,23 +1,15 @@
 # 实验索引
 
-日常开发只跑固定深度回归。需要比较棋力时再按[协议](protocol.md)安排对战。当前没有一秒正式排名。
+当前比赛候选为 `ordered:hybrid`。一秒对战仅有小样本初筛，尚未确认重训提升棋力。先读[重训报告](ablations/strong_value/report.md)和[实验协议](protocol.md)。
 
-| 想回答的问题 | 入口 | 适用范围 |
+| 目录 | 用途 | 已有证据 |
 |---|---|---|
-| 剪枝能否保持结果、减少多少工作量 | [搜索检查](benchmarks/search/README.md) | 当前固定深度对照 |
-| 模型怎么训练、预测效果如何 | [训练记录](../training/README.md) | 固定训练数据和权重 |
-| 手设 Linear 的特征提取优化有效吗 | [成本报告](benchmarks/evaluation/report.md) | 旧版实现的前后对照，不能当作当前耗时 |
-| 旧版手设 Linear 在一秒内更强吗 | [配对初筛](ablations/material_vs_linear/report.md) | 结论未定，不含 trained 或 Star1 |
-| 强对局重训和搜索评分有用吗 | [强对局重训](ablations/strong_value/report.md) | 预测指标改善，一秒棋力证据有限 |
-| 怎样组织多策略比赛 | [初筛配置](tournaments/v1/README.md) | 尚未执行，参赛名单需按研究问题更新 |
+| positions | 冻结输入，供回归测试和计时共用 | [v1 的 100 个局面](positions/README.md)，版本号指样本集 |
+| benchmarks | 在相同局面测成本与搜索结果 | [估值耗时](benchmarks/evaluation/report.md)、[搜索一致性与节点数](benchmarks/search/README.md)，不能推断胜率 |
+| ablations | 一次研究一个变化 | [手设估值](ablations/material_vs_linear/report.md)、[网络输入](ablations/piece_inputs/report.md)、[Hybrid 重训](ablations/strong_value/report.md) |
+| tournaments | 多策略循环赛 | [五策略 200 盘](tournaments/five_at_20ms/report.md)，每步 20 ms，未包含 Hybrid |
 
-[五策略短时初筛](tournaments/v2/report.md) 比较两种搜索、两种训练估值和随机模拟，仅代表 20 ms 条件。
-[坐标网络初筛](ablations/piece_inputs/report.md) 汇总预测误差、推理成本和 20 ms 换边结果。
-## 保留原则
-
-保留[固定输入](positions/README.md)、配置、关键报告与版本号。新实现只有通过同一套检查才能沿用等价性结论。模型、搜索或计时改变后，重新评测受影响的指标。旧记录仍能解释当时的取舍，不能跨版本拼成胜率或排名。
-
-原始输出留在问题目录的 runs，不进 Git。重要数据另行备份。只把 COMPLETE 标记的对战视为完整，性能基准检查 summary.csv 和预期轮数。临时试跑不作证据。[早期材料](archive/preliminary/README.md) 仅供追溯。
+[训练流程](../training/README.md)记录模型生成方式。报告只适用于当时的代码、权重和时限。修改搜索后应重新跑等时对战，不能跨版本合并战绩。提交配置和关键结论，原始 CSV 放在配置旁的 runs 下，重要数据另行备份。[早期实验](archive/preliminary/README.md)仅供追溯。
 
 ## 对战入口
 
@@ -32,8 +24,8 @@ python3 tools/run_experiment.py experiments/ablations/material_vs_linear/equal_t
 ## 性能入口
 
 ```sh
-python3 tools/run_benchmark.py experiments/benchmarks/evaluation/v1.json
-python3 tools/run_benchmark.py experiments/benchmarks/search/v1.json --smoke
+python3 tools/run_benchmark.py experiments/benchmarks/evaluation/material_linear.json
+python3 tools/run_benchmark.py experiments/benchmarks/search/depth_and_time.json --smoke
 ```
 
 使用[固定样本](positions/README.md)，每个进程先预热一次。完整配置执行三轮，交替正反顺序。--exe 可指定可执行文件。--smoke 仅一轮，限时项缩到 2 ms，输出进入系统临时目录。完整运行保存在配置旁 runs 下。summary.csv 按组汇总各局面各轮次的中位数和第 95 百分位数，原始 CSV 以轮次和执行顺序编号。完整深度为零也可能表示只有一步可走。详细指标见[估值](benchmarks/evaluation/README.md)和[搜索](benchmarks/search/README.md)。

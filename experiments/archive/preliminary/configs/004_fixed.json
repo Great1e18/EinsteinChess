@@ -1,7 +1,0 @@
-{
-  "name": "004_fixed",
-  "strategies": ["emm:linear:depth=2", "emm:material:depth=2"],
-  "pairs": 100,
-  "seed": 73,
-  "time_ms": null
-}

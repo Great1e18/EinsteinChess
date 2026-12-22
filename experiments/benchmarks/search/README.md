@@ -1,6 +1,6 @@
 # 搜索工作量
 
-v1.json 比较固定三层与一秒搜索。无预留，超出预算仅作计时诊断，不计比赛输赢。正式全套约需 15 分钟，视提前结束情况而定。result 为起终点行列组成的四位数，左侧补零。nodes 为决策调用数，含未完成层，depth 只计完整层。MC 看 rollouts，深度和节点字段不适用。
+depth_and_time.json 比较固定三层与一秒搜索。无预留，超出预算仅作计时诊断，不计比赛输赢。正式全套约需 15 分钟，视提前结束情况而定。result 为起终点行列组成的四位数，左侧补零。nodes 为决策调用数，含未完成层，depth 只计完整层。MC 看 rollouts，深度和节点字段不适用。
 
 ## 日常剪枝检查
 
@@ -18,4 +18,4 @@ cutoffs 仅计跳过至少一个剩余骰点的机会节点。score 是红方视
 
 ## UCT 快速检查
 
-运行 `build/macos-release/einstein-benchmark experiments/positions/v1.csv mcts500 0`。iterations 统计完成根回传的次数，rollouts 只统计随机模拟至终局的次数，树内直接终局不增加 rollouts。nodes 为创建的决策节点数，不能与 EMM 的调用次数直接比较。直接获胜或走法唯一时跳过搜索。历史 v1.json 保持不变。
+运行 `build/macos-release/einstein-benchmark experiments/positions/v1.csv mcts500 0`。iterations 统计完成根回传的次数，rollouts 只统计随机模拟至终局的次数，树内直接终局不增加 rollouts。nodes 为创建的决策节点数，不能与 EMM 的调用次数直接比较。直接获胜或走法唯一时跳过搜索。历史 depth_and_time.json 保持不变。
