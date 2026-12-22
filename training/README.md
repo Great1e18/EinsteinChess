@@ -1,6 +1,6 @@
 # 估值模型训练
 
-比赛使用 [Hybrid](../src/ai/evaluation/mlp/hybrid.cpp)。四个网络共用 [前向计算](../src/ai/evaluation/mlp/network.h)，训练脚本导出的六组数组按层交替存放权重和偏置。正式参数在 [mlp/weights](../src/ai/evaluation/mlp/weights/)，编译时转成 float。单文件只打包 hybrid.inc。
+比赛采用种子 73105 第 38 轮的 [Hybrid](../src/ai/evaluation/mlp/hybrid.cpp)。四个网络共用 [前向计算](../src/ai/evaluation/mlp/network.h)，训练脚本导出的六组数组按层交替存放权重和偏置。正式参数在 [mlp/weights](../src/ai/evaluation/mlp/weights/)，编译时转成 float。单文件只打包 hybrid.inc。
 
 ## Linear
 
