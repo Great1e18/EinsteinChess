@@ -51,12 +51,13 @@ CSV 前五列是配对编号、换边、红胜、行动方和原始棋盘，后�
 `einstein-dataset` 可指定策略池、固定深度或每步时限；`--pieces` 配合 `--search-values` 会记录搜索根节点的回推值，作为 `search_win` 列（下一行动方胜率）。该值来自上一手走子的搜索，不额外花费搜索时间；每盘首局面或仅有一个合法走法时为空（`nan`）。
 
 ```sh
+mkdir -p training/runs/strong
 build/macos-release/einstein-dataset 1200 93001 --pieces --search-values \
   --strategies ordered:hybrid:depth=4 > training/runs/strong/data.csv
 python3 training/train_pieces.py training/runs/strong/data.csv training/runs/strong \
   --encodings hybrid --search-lambda 1
 ```
 
-`--search-lambda` 控制标签 `(1-λ)·最终胜负 + λ·搜索胜率`；搜索值为空时退回最终胜负。省略时为 0，保持旧流程。`--encodings` 可选 coords、full 或 hybrid。确定性同策略自我对弈时换边两盘相同，仍保留两行配对记录；训练按配对号划分，不会跨组泄漏。
+`--search-lambda` 控制标签 `(1-λ)·最终胜负 + λ·搜索胜率`；搜索值为空时退回最终胜负。省略时为 0，保持旧流程。`--encodings` 可选 coords、full 或 hybrid。确定性同策略自我对弈时换边两盘相同，仍保留两行配对记录；同一配对只进入一个集合，不同配对仍可能出现相同局面。
 
-本轮最终 hybrid 权重来自多个种子和 8 个并行分片的 `ordered:hybrid` 自对弈，混合深度 4、深度 5 以及带搜索评分的深度 4 局面，共 29,630 对配对。在合并数据的固定测试集（100,422 行）上，λ=0 的交叉熵为 0.61823、Brier 0.21648；λ=1 降至 0.61635、Brier 0.21593。另在带搜索评分的独立测试集（31,660 行）上，旧 hybrid 权重交叉熵 0.63065，新数据结果监督 0.62433，λ=1 为 0.61913。预测改善有限，但同局面选择大多一致。结果见[强对局重训记录](../experiments/ablations/strong_value/report.md)。
+以上示例仅生成一个批次。已发布 Hybrid 来自多个分片，数据构成、测试指标和复现限制见[强对局重训记录](../experiments/ablations/strong_value/report.md)。

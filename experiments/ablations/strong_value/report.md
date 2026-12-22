@@ -1,6 +1,6 @@
 # 强对局重训与搜索评分
 
-macOS Release，最终提交权重位于 `src/ai/evaluation/mlp/weights/hybrid.inc`。
+历史版本 dbad5e0，macOS Release。以下对战发生在置换表深度修复之前。最终提交权重位于 `src/ai/evaluation/mlp/weights/hybrid.inc`。
 
 ## 数据与标签
 
@@ -8,17 +8,22 @@ macOS Release，最终提交权重位于 `src/ai/evaluation/mlp/weights/hybrid.i
 
 `search_win` 取上一手搜索根节点的回推值，换算成下一行动方胜率，不增加搜索次数。训练标签为 `(1-λ)·最终胜负 + λ·search_win`，首局面或搜索没有评分时退回最终胜负。
 
+训练集 801,885 行中只有 234,052 行（29.2%）有搜索评分。即使 λ=1，其余 567,833 行仍使用最终胜负。确定性自对弈换边会重复，行数不代表独立样本数。
+
 ## 预测指标
 
 合并数据的固定测试集（100,422 行）上：
 
 | 训练标签 | 交叉熵 | Brier |
 |---|---:|---:|
+| 旧 Hybrid（同一测试集复核） | 0.62729 | 0.22046 |
 | λ=0（仅最终胜负） | 0.61823 | 0.21648 |
 | λ=0.75 | 0.61701 | 0.21618 |
 | **λ=1（最终采用）** | **0.61635** | **0.21593** |
 
-带搜索评分的独立测试集（31,660 行）上，旧 hybrid 权重为 0.63065 / 0.22205，同数据仅用最终胜负训练为 0.62433 / 0.21893，λ=1 为 0.61913 / 0.21700。训练标签的改善有限，且部分收益来自更贴近强对局局面的分布；不能把全部差异归因于搜索评分。
+按配对编号留出测试集，仍有 916 行的棋盘和行动方在训练集中出现。仅更换标签时，交叉熵从 0.61823 降到 0.61635。旧模型和新模型的训练数据也不同。
+
+另一次只使用带搜索评分数据的训练得到 0.61913 / 0.21700，使用的是另一份权重。其测试集 31,660 行中有 25,212 行的棋盘和行动方也出现在最终模型训练集中，不能用它独立验证最终权重。
 
 ## 对战检查
 
@@ -32,14 +37,6 @@ macOS Release，最终提交权重位于 `src/ai/evaluation/mlp/weights/hybrid.i
 
 样本少于 30 对，不报配对区间。200 ms、30 对的 λ=1 对旧 hybrid 为 30–30，所有配对均各胜一盘（配对样本方差为零，不报区间）；固定深度 4、300 对的 λ=1 对 ordered:mlp 为 52.67%（配对近似 95% 区间 49.4%–56.0%）。同一组 20 对种子与对手下，最终 λ=1 胜率由 47.5% 升到 55.0%，但样本较小且不足 30 对，尚不能视为稳定棋力提升。补充的固定深度 5、30 对中，hybrid（旧权重）对 material 为 78.33%（47–13），主要优势来自搜索与坐标网络本身。
 
-## 复现
+## 复现范围
 
-```sh
-build/macos-release/einstein-dataset 1200 93001 --pieces --search-values \
-  --strategies ordered:hybrid:depth=4 > training/runs/strong/data.csv
-python3 training/train_pieces.py training/runs/strong/data.csv training/runs/strong \
-  --encodings hybrid --search-lambda 1
-orb -m dev bash -lc 'g++ -std=c++17 -O2 dist/bot.cpp -ljsoncpp -o dist/bot && python3 tests/test_botzone.py ./dist/bot'
-```
-
-完整数据生成使用多个种子与分片，原始 CSV 与本地权重留在 `training/runs/`，不提交 Git。macOS 11/11 项 CTest、`tests/test_piece_models.py`（含预测一致性与搜索评分方向）、`tests/test_pruning.py`（含全部价值模型）通过；Ubuntu Botzone 单文件编译与协议测试通过。
+[训练示例](../../../training/README.md#强对局与搜索评分)演示单批数据生成和训练。历史分片的完整种子、合并命令及一秒逐盘记录未随报告保存，现有权重也已替换当时生成对局的旧模型。示例无法精确复现本轮权重或配对统计。
