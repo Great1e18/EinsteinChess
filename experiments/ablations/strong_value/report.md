@@ -40,3 +40,23 @@
 ## 复现范围
 
 [训练示例](../../../training/README.md#强对局与搜索评分)演示单批数据生成和训练。历史分片的完整种子、合并命令及一秒逐盘记录未随报告保存，现有权重也已替换当时生成对局的旧模型。示例无法精确复现本轮权重或配对统计。
+
+## 一秒复测设计
+
+固定搜索代码 07869d1。主要指标为新 Hybrid 对旧 Hybrid 的胜率，另对小型 MLP 测实战取舍。两组各 50 对，复用种子 101701，逐对换色，每步 1000 ms 预留 50 ms，超时判负。跑满再分析。按每对胜局数除以二计算样本均值和近似 95% 区间。只计 Arena 的走棋时间，布局由 Arena 生成。
+
+实验补丁仅在构建副本中注册旧权重。用空构建目录从根目录复测。
+
+```sh
+e=experiments/ablations/strong_value
+d=build/hybrid-comparison
+mkdir -p "$d/source"
+git archive 07869d1 src apps tests CMakeLists.txt | tar -xf - -C "$d/source"
+patch -d "$d/source" -p1 < "$e/old_hybrid.patch"
+git show 261d638:src/ai/evaluation/weights/hybrid.inc > "$d/source/src/ai/evaluation/mlp/weights/old.inc"
+cmake -S "$d/source" -B "$d" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$d" --target einstein-arena
+for o in oldhybrid mlp; do
+    python3 tools/run_experiment.py "$e/vs_$o.json" --arena "$d/einstein-arena"
+done
+```
