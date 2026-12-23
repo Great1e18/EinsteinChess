@@ -13,10 +13,10 @@
 
 ## 对战入口
 
-从项目根目录运行以下命令。默认使用 build/macos-release，可传 --arena 指定其他构建。
+从项目根目录运行以下命令。脚本默认使用 build/macos-release。按根目录 README 构建后，对战传 `--arena build/release/einstein-arena`，性能测试传 `--exe build/release/einstein-benchmark`。
 
 ```sh
-python3 tools/run_experiment.py experiments/ablations/material_vs_linear/equal_time.json --smoke
+python3 tools/run_experiment.py experiments/ablations/material_vs_linear/equal_time.json --arena build/release/einstein-arena --smoke
 ```
 
 --smoke 每组只跑一对，临时改为 10 ms，结果进入系统临时目录。去掉该参数运行原配置，结果写到配置旁的 runs/名称-UTC时间。仅 COMPLETE 标记的目录表示全部完成。可用 `python3 tools/analyze_results.py 运行目录` 重建汇总。summary.csv 中比例为 0 到 1，matrix.csv 按行读取胜率。
@@ -24,8 +24,8 @@ python3 tools/run_experiment.py experiments/ablations/material_vs_linear/equal_t
 ## 性能入口
 
 ```sh
-python3 tools/run_benchmark.py experiments/benchmarks/evaluation/material_linear.json
-python3 tools/run_benchmark.py experiments/benchmarks/search/depth_and_time.json --smoke
+python3 tools/run_benchmark.py experiments/benchmarks/evaluation/material_linear.json --exe build/release/einstein-benchmark
+python3 tools/run_benchmark.py experiments/benchmarks/search/depth_and_time.json --exe build/release/einstein-benchmark --smoke
 ```
 
 使用[固定样本](positions/README.md)，每个进程先预热一次。完整配置执行三轮，交替正反顺序。--exe 可指定可执行文件。--smoke 仅一轮，限时项缩到 2 ms，输出进入系统临时目录。完整运行保存在配置旁 runs 下。summary.csv 按组汇总各局面各轮次的中位数和第 95 百分位数，原始 CSV 以轮次和执行顺序编号。完整深度为零也可能表示只有一步可走。详细指标见[估值](benchmarks/evaluation/README.md)和[搜索](benchmarks/search/README.md)。

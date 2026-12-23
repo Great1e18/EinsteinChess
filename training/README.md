@@ -10,7 +10,7 @@
 
 ```sh
 mkdir -p training/runs/v1
-build/macos-release/einstein-dataset 5000 73101 > training/runs/v1/data.csv
+build/release/einstein-dataset 5000 73101 > training/runs/v1/data.csv
 ```
 
 在虚拟环境中运行以下命令。训练使用 NumPy，不影响 C++ 构建。
@@ -32,13 +32,13 @@ python3 training/train.py training/runs/v1/data.csv training/runs/v1/weights.txt
 
 ## 小型 MLP
 
-运行 `python3 training/train_mlp.py training/runs/v1/data.csv src/ai/evaluation/mlp/weights/features.inc` 后重新构建。复用 Linear 的特征、配对划分与标签。12→32→16→1，隐藏层 ReLU，Adam 批量 1024，学习率 0.002。将 x 和 −x 的输出做差再除以二作为红胜 logit，保证交换颜色时评分取反，输出偏置随之抵消。30 轮中验证损失最低的是第 28 轮。相同测试集交叉熵 0.61746，Brier 0.21598，尚需独立棋力评测。
+运行 `python3 training/train_mlp.py training/runs/v1/data.csv training/runs/v1/features.inc` 导出试训权重。复用 Linear 的特征、配对划分与标签。12→32→16→1，隐藏层 ReLU，Adam 批量 1024，学习率 0.002。将 x 和 −x 的输出做差再除以二作为红胜 logit，保证交换颜色时评分取反，输出偏置随之抵消。30 轮中验证损失最低的是第 28 轮。相同测试集交叉熵 0.61746，Brier 0.21598，尚需独立棋力评测。
 
 ## 行动方坐标网络
 
 ```sh
 mkdir -p training/runs/pieces
-build/macos-release/einstein-dataset 5000 73101 --pieces > training/runs/pieces/data.csv
+build/release/einstein-dataset 5000 73101 --pieces > training/runs/pieces/data.csv
 python3 training/train_pieces.py training/runs/pieces/data.csv training/runs/pieces
 ```
 
@@ -52,7 +52,7 @@ CSV 前五列是配对编号、换边、红胜、行动方和原始棋盘，后�
 
 ```sh
 mkdir -p training/runs/strong
-build/macos-release/einstein-dataset 1200 93001 --pieces --search-values \
+build/release/einstein-dataset 1200 93001 --pieces --search-values \
   --strategies ordered:hybrid:depth=4 > training/runs/strong/data.csv
 python3 training/train_pieces.py training/runs/strong/data.csv training/runs/strong \
   --encodings hybrid --search-lambda 1
