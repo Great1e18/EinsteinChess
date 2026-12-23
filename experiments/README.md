@@ -1,6 +1,6 @@
 # 实验索引
 
-当前比赛候选为 `ordered:hybrid`。一秒对战仅有小样本初筛，尚未确认重训提升棋力。先读[重训报告](ablations/strong_value/report.md)和[实验协议](protocol.md)。
+默认 Bot 使用 `ordered:hybrid`。一秒对战仅有小样本初筛，尚未确认重训提升棋力。先读[最终模型报告](ablations/strong_value/report.md)和[实验协议](protocol.md)。
 
 | 目录 | 用途 | 已有证据 |
 |---|---|---|
