@@ -3,11 +3,13 @@ import csv
 import io
 from pathlib import Path
 import sys
+import tempfile
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
 from train_mlp import loss, train
+from train_pieces import load
 
 
 def fit(**options):
@@ -23,6 +25,20 @@ def fit(**options):
 
 
 if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "positions.csv"
+        header = "pair,swap,red_win,turn,cells," + ",".join(f"x{i}" for i in range(72)) + ",search_win"
+        rows = [f"{i},{swap},1,R,board," + "0," * 72 + "nan"
+                for i in range(10) for swap in (0, 1)]
+        path.write_text("\n".join([header, *rows]))
+        _, _, masks, scores = load(path, with_search=True)
+        assert [m.sum() for m in masks] == [16, 2, 2] and np.isnan(scores).all()
+        for bad in (rows[:2], rows[:-1], [rows[0].replace("nan", "1.2"), *rows[1:]],
+                    [rows[0].replace("0,0,1", "0,2,1"), *rows[1:]]):
+            path.write_text("\n".join([header, *bad]))
+            with np.testing.assert_raises(ValueError):
+                load(path, with_search=True)
+
     first, _ = fit(epochs=1)
     best, log = fit(epochs=10, patience=2, decay_every=2)
     assert [float(row["learning_rate"]) for row in log] == [.002, .002, .001]

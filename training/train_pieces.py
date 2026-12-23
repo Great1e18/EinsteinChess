@@ -22,9 +22,18 @@ def load(path, with_search=False):
     columns = [0, 1, 2, 3, *range(5, 77)]
     if with_search:
         columns.append(77)
-    raw = np.loadtxt(path, delimiter=",", skiprows=1, usecols=columns,
+    header = ["pair", "swap", "red_win", "turn", "cells", *(f"x{i}" for i in range(72))]
+    with path.open() as stream:
+        fields = stream.readline().strip().split(",")
+    if fields != header + ["search_win"] and (with_search or fields != header):
+        raise ValueError("Unexpected piece features or missing search_win")
+    raw = np.loadtxt(path, delimiter=",", skiprows=1, usecols=columns, ndmin=2,
                      converters={3: lambda c: {"R": 1, "B": 0}[c]}, encoding="utf8")
     ids = np.unique(raw[:, 0])
+    if len(ids) < 10:
+        raise ValueError("At least 10 pairs are required for the 80/10/10 split")
+    if not np.isfinite(raw[:, :76]).all() or not np.isin(raw[:, 1:3], [0, 1]).all():
+        raise ValueError("Expected finite features and binary swap and red_win")
     if len(np.unique(raw[:, :2], axis=0)) != 2*len(ids):
         raise ValueError("Missing paired game")
     np.random.default_rng(73102).shuffle(ids)
@@ -33,7 +42,10 @@ def load(path, with_search=False):
     features = raw[:, 4:76]
     labels = raw[:, 2] == raw[:, 3]
     if with_search:
-        return features, labels, masks, raw[:, -1]
+        scores = raw[:, -1]
+        if np.any((scores < 0) | (scores > 1)):
+            raise ValueError("search_win must be a probability or NaN")
+        return features, labels, masks, scores
     return features, labels, masks
 
 
